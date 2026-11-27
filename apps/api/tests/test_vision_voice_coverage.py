@@ -151,7 +151,7 @@ def test_multilingual_voice_agent_queries_and_audit(client: TestClient):
         assert len(body["answer_text"]) > 10
         assert body["disclaimer"]
 
-    # Audio multipart endpoint test
+    # Audio multipart endpoint test (explicit transcript)
     r_aud = client.post(
         f"/api/v1/claims/{claim_id}/voice-audio",
         headers={"Authorization": f"Bearer {pat_tok}"},
@@ -160,6 +160,19 @@ def test_multilingual_voice_agent_queries_and_audit(client: TestClient):
     )
     assert r_aud.status_code == 200
     assert r_aud.json()["intent"] == "COST_ESTIMATE"
+
+    # Audio multipart endpoint test (recorded mic audio without browser STT)
+    r_rec = client.post(
+        f"/api/v1/claims/{claim_id}/voice-audio",
+        headers={"Authorization": f"Bearer {pat_tok}"},
+        data={"language": "en", "query_text": "__AUDIO_RECORDING__"},
+        files={"audio": ("voice-query.webm", b"\x1a\x45\xdf\xa3" * 300, "audio/webm")},
+    )
+    assert r_rec.status_code == 200
+    rec_body = r_rec.json()
+    assert rec_body["intent"] == "STATUS_CHECK"
+    assert "Voice recording (" in rec_body["transcript"]
+    assert "audio/webm" in rec_body["transcript"]
 
     # Verify audit event recorded
     detail = client.get(f"/api/v1/claims/{claim_id}", headers={"Authorization": f"Bearer {rev_tok}"}).json()

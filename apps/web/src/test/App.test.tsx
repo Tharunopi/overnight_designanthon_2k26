@@ -245,4 +245,68 @@ describe("Claims Copilot Frontend Core Tests", () => {
       expect(screen.getByText(/POL-2026-SEC-3\.1/)).toBeInTheDocument();
     });
   });
+
+  it("handles MediaRecorder microphone recording fallback and audio upload", async () => {
+    localStorage.setItem("claims_copilot_token", "mock-jwt-token");
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () =>
+        new Response(
+          JSON.stringify({
+            claim_id: "c-1",
+            claim_number: "CLM-2026-1001",
+            transcript: "Voice recording (1.0 KB, audio/webm)",
+            language: "en",
+            tts_locale: "en-IN",
+            intent: "STATUS_CHECK",
+            answer_text: "Claim CLM-2026-1001 is READY FOR REVIEW.",
+            cited_clauses: ["POL-2026-SEC-2.1"],
+            provider_name: "mock-voice",
+            disclaimer: "Preliminary only.",
+          }),
+          { status: 200 }
+        )
+      )
+    );
+
+    const stopTrack = vi.fn();
+    Object.defineProperty(navigator, "mediaDevices", {
+      configurable: true,
+      value: {
+        getUserMedia: vi.fn(async () => ({ getTracks: () => [{ stop: stopTrack }] })),
+      },
+    });
+    class MockMediaRecorder {
+      state = "inactive";
+      mimeType = "audio/webm";
+      ondataavailable: ((ev: { data: Blob }) => void) | null = null;
+      onstop: (() => void) | null = null;
+      static isTypeSupported() {
+        return true;
+      }
+      start() {
+        this.state = "recording";
+      }
+      stop() {
+        this.state = "inactive";
+        this.ondataavailable?.({ data: new Blob(["mock-audio"], { type: "audio/webm" }) });
+        this.onstop?.();
+      }
+    }
+    vi.stubGlobal("MediaRecorder", MockMediaRecorder);
+
+    wrapWithProviders(<VoiceAssistantWidget claimId="c-1" claimNumber="CLM-2026-1001" />);
+    fireEvent.click(screen.getByRole("button", { name: /start voice microphone/i }));
+
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: /stop voice microphone/i })).toHaveTextContent(/Stop & Send/i);
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: /stop voice microphone/i }));
+
+    await waitFor(() => {
+      expect(screen.getByText(/STATUS_CHECK/)).toBeInTheDocument();
+      expect(stopTrack).toHaveBeenCalled();
+    });
+  });
 });

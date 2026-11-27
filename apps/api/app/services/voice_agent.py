@@ -84,8 +84,14 @@ class MockMultilingualVoiceAgent:
     ) -> VoiceQueryResponse:
         lang = language.lower() if language.lower() in SUPPORTED_LANGUAGES else "en"
         tts_locale = SUPPORTED_LANGUAGES[lang]
-        transcript = query_text.strip() or "What is my claim status?"
-        intent = classify_voice_intent(transcript)
+        clean_q = (query_text or "").strip()
+        if audio_bytes and (not clean_q or clean_q == "__AUDIO_RECORDING__"):
+            kb = round(len(audio_bytes) / 1024.0, 1)
+            transcript = f"Voice recording ({kb} KB, {audio_mime or 'audio/webm'})"
+            intent = "STATUS_CHECK"
+        else:
+            transcript = clean_q or "What is my claim status?"
+            intent = classify_voice_intent(transcript)
 
         insurer_pay = str(claim.estimated_insurer_pay or Decimal("0.00"))
         patient_pay = str(claim.estimated_patient_pay or claim.claimed_amount or Decimal("0.00"))
