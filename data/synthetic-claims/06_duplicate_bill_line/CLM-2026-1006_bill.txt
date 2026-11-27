@@ -1,0 +1,23 @@
+=== SYNTHETIC DEMO HOSPITAL BILL (NO REAL PATIENT DATA) ===
+Claim Number: CLM-2026-1006
+Invoice Number: INV-SYNTH-1006
+Patient Name: Siddharth Joshi (Demo)
+Member ID: MEM-SYNTH-1006
+Policy Number: POL-SYNTH-2026-106
+Hospital Name: Apex Heart & Surgical Institute (Demo)
+Network Status: Network
+Admission Date: 2026-11-17
+Discharge Date: 2026-11-20
+Diagnosis: Coronary Artery Disease - Single Vessel
+Diagnosis Code: I25.10
+Procedure: Coronary Angioplasty with DES
+Procedure Code: 92928
+Treating Physician: Dr. V. Narayanan
+Room Category: ICU
+LINE | 2026-11-17 | Room Rent | Cardiac ICU Bed (3 days) | 3 | 5000.00 | 15000.00
+LINE | 2026-11-18 | Surgery | Coronary Angioplasty & Stent | 1 | 165000.00 | 165000.00
+LINE | 2026-11-18 | Diagnostics | Coronary Angiography & Echo | 1 | 17000.00 | 17000.00
+LINE | 2026-11-18 | Diagnostics | Coronary Angiography & Echo | 1 | 17000.00 | 17000.00
+Total Claimed Amount: INR 214000.00
+
+Authorized Billing Officer Signature: Verified

@@ -1,0 +1,22 @@
+=== SYNTHETIC DEMO HOSPITAL BILL (NO REAL PATIENT DATA) ===
+Claim Number: CLM-2026-1002
+Invoice Number: INV-SYNTH-1002
+Patient Name: Vikramaditya Nair (Demo)
+Member ID: MEM-SYNTH-1002
+Policy Number: POL-SYNTH-2026-102
+Hospital Name: Sankara Care Multi-Specialty Hospital (Demo)
+Network Status: Network
+Admission Date: 2026-11-14
+Discharge Date: 2026-11-16
+Diagnosis: Symptomatic Cholelithiasis
+Diagnosis Code: K80.20
+Procedure: Laparoscopic Cholecystectomy
+Procedure Code: 47562
+Treating Physician: Dr. K. Menon
+Room Category: Single Private AC
+LINE | 2026-11-14 | Room Rent | Single Private AC Room (2 days) | 2 | 4500.00 | 9000.00
+LINE | 2026-11-15 | Surgery | Laparoscopic Cholecystectomy Package | 1 | 68000.00 | 68000.00
+LINE | 2026-11-15 | Diagnostics | Pre-op LFT & USG | 1 | 5000.00 | 5000.00
+Total Claimed Amount: INR 82000.00
+
+Authorized Billing Officer Signature: Verified

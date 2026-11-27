@@ -1,0 +1,11 @@
+=== SYNTHETIC DEMO DISCHARGE SUMMARY ===
+Claim Number: CLM-2026-1008
+Patient Name: Rohan Kapadia (Demo)
+Policy Number: POL-SYNTH-2026-108
+Admission Date: 2026-11-19
+Discharge Date: 2026-11-20
+Primary Diagnosis: Senile Mature Cataract Left Eye
+Procedure: Phacoemulsification Cataract Surgery
+Treating Physician: Dr. N. Kulkarni
+Clinical Course: Patient admitted for Senile Mature Cataract Left Eye and underwent Phacoemulsification Cataract Surgery. Post-op recovery stable.
+Treating Consultant Signature: Signed

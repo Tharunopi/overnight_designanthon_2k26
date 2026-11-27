@@ -1,0 +1,179 @@
+{
+  "policy_template": {
+    "policy_code": "SYNTH-HEALTH-GOLD-2026",
+    "plan_name": "Arogya Shield Gold Cashless Health Plan (SYNTHETIC DEMO POLICY)",
+    "insurer_name": "Meridian Synthetic Health Insurance Ltd.",
+    "document_title": "Meridian Synthetic Policy Wordings 2026 (Demo Only)",
+    "sum_insured_default": "500000.00",
+    "clauses": [
+      {
+        "clause_id": "POL-2026-SEC-2.1",
+        "title": "Policy Period & Effective Coverage Dates",
+        "page_number": 2,
+        "section": "Section 2 - Coverage Validity",
+        "clause_text": "Coverage applies only to medically necessary inpatient hospitalization events where the Date of Admission falls strictly on or after the Policy Effective Date and on or before the Policy Expiry Date, provided the policy is active and premium has been received.",
+        "keywords": ["effective", "expiry", "policy period", "admission date", "active"]
+      },
+      {
+        "clause_id": "POL-2026-SEC-3.1",
+        "title": "30-Day Initial Waiting Period",
+        "page_number": 4,
+        "section": "Section 3 - Waiting Periods",
+        "clause_text": "Benefits shall not be payable for any illness or disease contracted or diagnosed within thirty (30) days from the first Policy Inception Date, except for hospitalization directly resulting from an external, sudden, unforeseen Accident.",
+        "keywords": ["waiting period", "30 days", "thirty days", "inception", "accident exception"]
+      },
+      {
+        "clause_id": "POL-2026-SEC-3.2",
+        "title": "Pre-Existing Disease (PED) Waiting Period",
+        "page_number": 4,
+        "section": "Section 3 - Waiting Periods",
+        "clause_text": "Any Pre-Existing Disease (PED) and its direct complications diagnosed or treated within 48 months prior to policy inception shall be subject to a continuous twenty-four (24) month waiting period from the first Policy Inception Date before becoming eligible for cashless settlement.",
+        "keywords": ["pre-existing", "PED", "24 months", "chronic", "hypertension", "diabetes", "complications"]
+      },
+      {
+        "clause_id": "POL-2026-SEC-4.1",
+        "title": "Room Rent & ICU Eligibility Limit",
+        "page_number": 7,
+        "section": "Section 4 - Benefit Limits",
+        "clause_text": "Eligible room rent, boarding, and nursing charges are capped at 1% of the Sum Insured per day (INR 5,000/day on a INR 5,00,000 plan) for standard single rooms, or up to Single Private AC Room category. Selection of a room category exceeding the eligible daily limit will cap room-rent reimbursement to the eligible daily limit and trigger proportionate review.",
+        "keywords": ["room rent", "room category", "deluxe", "suite", "5000", "1%", "sub-limit", "ICU"]
+      },
+      {
+        "clause_id": "POL-2026-SEC-4.2",
+        "title": "Specified Procedure Sub-Limits",
+        "page_number": 8,
+        "section": "Section 4 - Benefit Limits",
+        "clause_text": "Certain scheduled inpatient procedures are subject to per-claim maximum sub-limits: Cataract Surgery up to INR 40,000 per eye; Laparoscopic Cholecystectomy up to INR 95,000; Total Knee Replacement up to INR 2,50,000; Laparoscopic Appendectomy up to INR 1,20,000; Coronary Angioplasty up to INR 3,00,000.",
+        "keywords": ["sub-limit", "cataract", "cholecystectomy", "appendectomy", "knee replacement", "angioplasty"]
+      },
+      {
+        "clause_id": "POL-2026-SEC-4.3",
+        "title": "Annual Deductible & Co-Payment",
+        "page_number": 9,
+        "section": "Section 4 - Cost Sharing",
+        "clause_text": "Each eligible claim is subject to any unutilized annual deductible specified in the Policy Schedule (default INR 5,000 per policy year), followed by a standard 10% co-payment on the remaining admissible claim amount, unless waived by endorsement.",
+        "keywords": ["deductible", "co-payment", "copay", "10%", "cost sharing"]
+      },
+      {
+        "clause_id": "POL-2026-SEC-4.4",
+        "title": "Network Hospital Cashless Requirement",
+        "page_number": 10,
+        "section": "Section 4 - Cashless Facility",
+        "clause_text": "Cashless hospitalization authorization is available exclusively at Empanelled Network Hospitals listed by the Insurer. Admissions to Non-Network hospitals are ineligible for cashless settlement except in documented life-threatening emergencies stabilized within 24 hours.",
+        "keywords": ["network", "empanelled", "non-network", "out-of-network", "cashless", "emergency"]
+      },
+      {
+        "clause_id": "POL-2026-SEC-4.5",
+        "title": "Sum Insured & Remaining Available Coverage",
+        "page_number": 11,
+        "section": "Section 4 - Coverage Ceiling",
+        "clause_text": "The Insurer's total liability across all admissible claims during a policy year shall not exceed the Sum Insured less previously settled or approved claims in the same policy year.",
+        "keywords": ["sum insured", "remaining coverage", "annual limit", "ceiling"]
+      },
+      {
+        "clause_id": "POL-2026-EXC-5.1",
+        "title": "Cosmetic & Aesthetic Procedure Exclusion",
+        "page_number": 14,
+        "section": "Section 5 - Permanent Exclusions",
+        "clause_text": "Expenses incurred for cosmetic, aesthetic, or plastic surgery procedures (including cosmetic rhinoplasty, liposuction, or body contouring) are permanently excluded unless medically required for post-accident reconstruction or congenital anomaly correction.",
+        "keywords": ["exclusion", "cosmetic", "rhinoplasty", "aesthetic", "plastic surgery"]
+      },
+      {
+        "clause_id": "POL-2026-EXC-5.2",
+        "title": "Non-Medical & Consumable Items Exclusion",
+        "page_number": 15,
+        "section": "Section 5 - Non-Payable Items",
+        "clause_text": "Non-medical administrative, comfort, and personal items including admission kit fees, attendant meals, toiletries, visitor passes, and unsupported miscellaneous charges without clinical itemization are excluded from payable claim totals.",
+        "keywords": ["non-medical", "consumables", "toiletries", "miscellaneous", "admission kit", "excluded items"]
+      },
+      {
+        "clause_id": "POL-2026-SEC-6.1",
+        "title": "Mandatory Documentation & Evidence Standard",
+        "page_number": 17,
+        "section": "Section 6 - Claim Submission",
+        "clause_text": "Every cashless claim packet must include an itemized hospital bill, signed discharge summary, treating physician prescription or clinical notes, relevant diagnostic reports, and verified patient identity matching policy records. Incomplete or illegible packets shall be held under Information Required until clarified.",
+        "keywords": ["documentation", "discharge summary", "itemized bill", "prescription", "diagnostic", "identity"]
+      }
+    ],
+    "rules": [
+      {
+        "rule_code": "POLICY_ACTIVE_DATES",
+        "rule_name": "Policy Effective Date Check",
+        "rule_type": "DATE_RANGE",
+        "clause_id": "POL-2026-SEC-2.1",
+        "config": {}
+      },
+      {
+        "rule_code": "INITIAL_WAITING_PERIOD",
+        "rule_name": "30-Day Initial Waiting Period",
+        "rule_type": "WAITING_PERIOD_DAYS",
+        "clause_id": "POL-2026-SEC-3.1",
+        "config": {"days": 30, "exempt_emergency_accident": true}
+      },
+      {
+        "rule_code": "PED_WAITING_PERIOD",
+        "rule_name": "Pre-Existing Disease Waiting Period",
+        "rule_type": "PED_WAITING_MONTHS",
+        "clause_id": "POL-2026-SEC-3.2",
+        "config": {"months": 24, "ped_keywords": ["hypertension", "diabetes", "chronic", "asthma", "coronary artery disease"]}
+      },
+      {
+        "rule_code": "GENERAL_EXCLUSION_CHECK",
+        "rule_name": "Procedure & General Exclusions",
+        "rule_type": "EXCLUSION_KEYWORDS",
+        "clause_id": "POL-2026-EXC-5.1",
+        "config": {"excluded_keywords": ["cosmetic", "rhinoplasty", "aesthetic", "liposuction", "elective hair transplant"]}
+      },
+      {
+        "rule_code": "NETWORK_HOSPITAL_CHECK",
+        "rule_name": "Network Hospital Eligibility",
+        "rule_type": "NETWORK_REQUIREMENT",
+        "clause_id": "POL-2026-SEC-4.4",
+        "config": {"require_network_for_cashless": true, "allow_documented_emergency": true}
+      },
+      {
+        "rule_code": "ROOM_RENT_LIMIT",
+        "rule_name": "Daily Room Rent Sub-Limit",
+        "rule_type": "ROOM_RENT_CAP",
+        "clause_id": "POL-2026-SEC-4.1",
+        "config": {"daily_limit": "5000.00", "allowed_categories": ["General Ward", "Twin Sharing", "Single Private AC", "ICU"]}
+      },
+      {
+        "rule_code": "PROCEDURE_SUB_LIMIT",
+        "rule_name": "Scheduled Procedure Sub-Limit",
+        "rule_type": "PROCEDURE_SUB_LIMIT",
+        "clause_id": "POL-2026-SEC-4.2",
+        "config": {
+          "limits": {
+            "cataract": "40000.00",
+            "cholecystectomy": "95000.00",
+            "appendectomy": "120000.00",
+            "knee replacement": "250000.00",
+            "angioplasty": "300000.00"
+          }
+        }
+      },
+      {
+        "rule_code": "NON_MEDICAL_EXCLUSION",
+        "rule_name": "Non-Medical Item Deductions",
+        "rule_type": "NON_MEDICAL_ITEMS",
+        "clause_id": "POL-2026-EXC-5.2",
+        "config": {"excluded_terms": ["toiletries", "admission kit", "attendant meal", "visitor pass", "non-medical", "comfort kit"]}
+      },
+      {
+        "rule_code": "SUM_INSURED_CHECK",
+        "rule_name": "Remaining Sum Insured Availability",
+        "rule_type": "SUM_INSURED",
+        "clause_id": "POL-2026-SEC-4.5",
+        "config": {}
+      },
+      {
+        "rule_code": "COST_SHARE_CALCULATION",
+        "rule_name": "Deductible & Co-Payment Application",
+        "rule_type": "COST_SHARE",
+        "clause_id": "POL-2026-SEC-4.3",
+        "config": {}
+      }
+    ]
+  }
+}

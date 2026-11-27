@@ -1,0 +1,21 @@
+=== SYNTHETIC DEMO HOSPITAL BILL (NO REAL PATIENT DATA) ===
+Claim Number: CLM-2026-1009
+Invoice Number: INV-SYNTH-1009
+Patient Name: Kavita Krishnan (Demo)
+Member ID: MEM-SYNTH-1009
+Policy Number: POL-SYNTH-2026-109
+Hospital Name: Civic Horizon Private Clinic (Non-Network Demo)
+Network Status: Non-Network
+Admission Date: 2026-11-19
+Discharge Date: 2026-11-21
+Diagnosis: Left Inguinal Hernia
+Diagnosis Code: K40.90
+Procedure: Laparoscopic Hernia Repair
+Procedure Code: 49650
+Treating Physician: Dr. D. Kapoor
+Room Category: Single Private AC
+LINE | 2026-11-19 | Room Rent | Single Private AC Room (2 days) | 2 | 4500.00 | 9000.00
+LINE | 2026-11-20 | Surgery | Laparoscopic Mesh Hernioplasty | 1 | 69000.00 | 69000.00
+Total Claimed Amount: INR 78000.00
+
+Authorized Billing Officer Signature: Verified

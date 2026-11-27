@@ -1,0 +1,21 @@
+=== SYNTHETIC DEMO HOSPITAL BILL (NO REAL PATIENT DATA) ===
+Claim Number: CLM-2026-1008
+Invoice Number: INV-SYNTH-1008
+Patient Name: Rohan Verma (Mismatch Demo)
+Member ID: MEM-SYNTH-1008
+Policy Number: POL-SYNTH-2026-108
+Hospital Name: Sankara Care Multi-Specialty Hospital (Demo)
+Network Status: Network
+Admission Date: 2026-11-19
+Discharge Date: 2026-11-20
+Diagnosis: Senile Mature Cataract Left Eye
+Diagnosis Code: H25.12
+Procedure: Phacoemulsification Cataract Surgery
+Procedure Code: 66984
+Treating Physician: Dr. N. Kulkarni
+Room Category: Day Care
+LINE | 2026-11-19 | Surgery | Cataract Phaco + Foldable IOL | 1 | 32000.00 | 32000.00
+LINE | 2026-11-19 | Pharmacy | Post-op Ophthalmic Drops | 1 | 4000.00 | 4000.00
+Total Claimed Amount: INR 36000.00
+
+Authorized Billing Officer Signature: Verified

@@ -1,0 +1,68 @@
+{
+  "guidelines": [
+    {
+      "procedure_keyword": "appendectomy",
+      "procedure_code": "44970",
+      "expected_min_los_days": 1,
+      "expected_max_los_days": 4,
+      "reference_cost": "120000.00",
+      "clinical_notes": "Uncomplicated laparoscopic appendectomy typically requires 1-4 inpatient days."
+    },
+    {
+      "procedure_keyword": "cholecystectomy",
+      "procedure_code": "47562",
+      "expected_min_los_days": 1,
+      "expected_max_los_days": 3,
+      "reference_cost": "95000.00",
+      "clinical_notes": "Laparoscopic cholecystectomy standard inpatient stay is 1-3 days unless biliary complications occur."
+    },
+    {
+      "procedure_keyword": "cataract",
+      "procedure_code": "66984",
+      "expected_min_los_days": 0,
+      "expected_max_los_days": 1,
+      "reference_cost": "40000.00",
+      "clinical_notes": "Phacoemulsification cataract surgery is typically day-care or 1-day stay."
+    },
+    {
+      "procedure_keyword": "knee replacement",
+      "procedure_code": "27447",
+      "expected_min_los_days": 3,
+      "expected_max_los_days": 7,
+      "reference_cost": "250000.00",
+      "clinical_notes": "Primary total knee arthroplasty inpatient recovery usually spans 3-7 days with physiotherapy."
+    },
+    {
+      "procedure_keyword": "angioplasty",
+      "procedure_code": "92928",
+      "expected_min_los_days": 2,
+      "expected_max_los_days": 5,
+      "reference_cost": "300000.00",
+      "clinical_notes": "Percutaneous coronary angioplasty with stent typically requires 2-5 days including cardiac monitoring."
+    },
+    {
+      "procedure_keyword": "hernia",
+      "procedure_code": "49650",
+      "expected_min_los_days": 1,
+      "expected_max_los_days": 3,
+      "reference_cost": "85000.00",
+      "clinical_notes": "Laparoscopic inguinal hernia repair usually requires 1-3 inpatient days."
+    },
+    {
+      "procedure_keyword": "pneumonia",
+      "procedure_code": "J18.9",
+      "expected_min_los_days": 3,
+      "expected_max_los_days": 7,
+      "reference_cost": "110000.00",
+      "clinical_notes": "Inpatient IV antibiotic management for community-acquired pneumonia typically spans 3-7 days."
+    },
+    {
+      "procedure_keyword": "rhinoplasty",
+      "procedure_code": "30400",
+      "expected_min_los_days": 0,
+      "expected_max_los_days": 2,
+      "reference_cost": "90000.00",
+      "clinical_notes": "Cosmetic rhinoplasty is generally non-covered unless reconstructive trauma documentation exists."
+    }
+  ]
+}

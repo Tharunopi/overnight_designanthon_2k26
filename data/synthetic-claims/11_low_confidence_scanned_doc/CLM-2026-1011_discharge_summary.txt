@@ -1,0 +1,11 @@
+=== SYNTHETIC DEMO DISCHARGE SUMMARY ===
+Claim Number: CLM-2026-1011
+Patient Name: Arjun Menon (Demo)
+Policy Number: POL-SYNTH-2026-110
+Admission Date: 2026-11-20
+Discharge Date: 2026-11-22
+Primary Diagnosis: Acute Cholecystitis
+Procedure: Laparoscopic Cholecystectomy
+Treating Physician: Dr. T. Banerjee
+Clinical Course: Patient admitted for Acute Cholecystitis and underwent Laparoscopic Cholecystectomy. Post-op recovery stable.
+Treating Consultant Signature: Signed

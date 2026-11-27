@@ -1,0 +1,856 @@
+import React, { useState } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useParams } from "react-router-dom";
+import {
+  AlertTriangle,
+  BookOpen,
+  CheckCircle2,
+  Clock,
+  Edit3,
+  FileText,
+  RefreshCw,
+  ShieldAlert,
+  UploadCloud,
+} from "lucide-react";
+import { apiRequest, ClaimDetail, formatDateTime, formatINR } from "../api/client";
+import { useAuth } from "../context/AuthContext";
+import { ConfidenceMeter, StatusBadge } from "../components/StatusBadge";
+
+type WorkspaceTab = "overview" | "extraction" | "policy" | "anomalies" | "timeline" | "audit";
+
+export const ClaimWorkspacePage: React.FC = () => {
+  const { claimId = "" } = useParams();
+  const { user } = useAuth();
+  const qc = useQueryClient();
+
+  const [activeTab, setActiveTab] = useState<WorkspaceTab>("overview");
+  const [selectedDocName, setSelectedDocName] = useState<string | null>(null);
+  const [highlightedSnippet, setHighlightedSnippet] = useState<string>("");
+
+  // Field correction modal state
+  const [editingField, setEditingField] = useState<{ id: string; name: string; value: string } | null>(null);
+  const [correctionReason, setCorrectionReason] = useState("");
+
+  // Document upload state
+  const [uploadDocType, setUploadDocType] = useState("DISCHARGE_SUMMARY");
+  const [uploadFile, setUploadFile] = useState<File | null>(null);
+
+  // Reviewer decision state
+  const [actionType, setActionType] = useState<string>("APPROVE");
+  const [actionComment, setActionComment] = useState("");
+  const [overrideReason, setOverrideReason] = useState("");
+  const [citedClauseId, setCitedClauseId] = useState("POL-2026-SEC-3.1");
+  const [approvedAmount, setApprovedAmount] = useState("");
+  const [confirmOpen, setConfirmOpen] = useState(false);
+  const [reassignUserId, setReassignUserId] = useState("");
+  const [actionFeedback, setActionFeedback] = useState<string | null>(null);
+
+  const detailQuery = useQuery({
+    queryKey: ["claim-detail", claimId],
+    queryFn: () => apiRequest<ClaimDetail>(`/claims/${claimId}`),
+    enabled: Boolean(claimId),
+  });
+
+  const usersQuery = useQuery({
+    queryKey: ["staff-users"],
+    queryFn: () => apiRequest<Array<{ id: string; full_name: string; role: string }>>("/users"),
+    enabled: Boolean(user && ["reviewer", "manager", "admin"].includes(user.role)),
+  });
+
+  const refresh = () => {
+    qc.invalidateQueries({ queryKey: ["claim-detail", claimId] });
+    qc.invalidateQueries({ queryKey: ["reviewer-queue"] });
+  };
+
+  const reprocessMut = useMutation({
+    mutationFn: () => apiRequest(`/claims/${claimId}/process`, { method: "POST" }),
+    onSuccess: () => {
+      setActionFeedback("AI & deterministic policy validation re-run successfully.");
+      refresh();
+    },
+  });
+
+  const uploadMut = useMutation({
+    mutationFn: async () => {
+      if (!uploadFile) return;
+      const fd = new FormData();
+      fd.append("document_type", uploadDocType);
+      fd.append("file", uploadFile);
+      await apiRequest(`/claims/${claimId}/documents`, { method: "POST", body: fd });
+      await apiRequest(`/claims/${claimId}/process`, { method: "POST" });
+    },
+    onSuccess: () => {
+      setUploadFile(null);
+      setActionFeedback("Document uploaded and claim re-processed.");
+      refresh();
+    },
+  });
+
+  const correctFieldMut = useMutation({
+    mutationFn: () =>
+      apiRequest(`/claims/${claimId}/extracted-fields/${editingField?.id}`, {
+        method: "PATCH",
+        body: JSON.stringify({
+          normalized_value: editingField?.value || "",
+          reason: correctionReason,
+        }),
+      }),
+    onSuccess: () => {
+      setEditingField(null);
+      setCorrectionReason("");
+      setActionFeedback("Extracted field updated with audit trail.");
+      refresh();
+    },
+  });
+
+  const reviewerActionMut = useMutation({
+    mutationFn: () =>
+      apiRequest(`/claims/${claimId}/reviewer-action`, {
+        method: "POST",
+        body: JSON.stringify({
+          action: actionType,
+          comment: actionComment,
+          override_reason: overrideReason || undefined,
+          cited_clause_id: actionType === "REJECT" ? citedClauseId : undefined,
+          approved_amount: actionType === "APPROVE" && approvedAmount ? approvedAmount : undefined,
+        }),
+      }),
+    onSuccess: () => {
+      setConfirmOpen(false);
+      setActionComment("");
+      setOverrideReason("");
+      setActionFeedback(`Action ${actionType} recorded in immutable audit trail.`);
+      refresh();
+    },
+  });
+
+  const assignMut = useMutation({
+    mutationFn: () =>
+      apiRequest(`/claims/${claimId}/assign`, {
+        method: "POST",
+        body: JSON.stringify({ assignee_id: reassignUserId, reason: "Reassigned via workspace" }),
+      }),
+    onSuccess: () => {
+      setActionFeedback("Claim ownership reassigned.");
+      refresh();
+    },
+  });
+
+  if (detailQuery.isLoading) {
+    return <div className="p-8 text-sm text-slate-500">Loading claim workspace...</div>;
+  }
+  if (detailQuery.error || !detailQuery.data) {
+    return (
+      <div className="p-8 rounded-xl bg-rose-50 border border-rose-200 text-sm text-rose-800">
+        {detailQuery.error instanceof Error ? detailQuery.error.message : "Failed to load claim"}
+      </div>
+    );
+  }
+
+  const data = detailQuery.data;
+  const { claim, documents, extracted_fields, bills, completeness, coverage_evaluations, anomalies, ai_recommendation, status_history, audit_events } = data;
+  const isStaff = user && ["reviewer", "manager", "admin"].includes(user.role);
+  const canEdit = user && ["hospital", "reviewer", "manager", "admin"].includes(user.role);
+
+  const activeDoc =
+    documents.find((d) => d.original_filename === selectedDocName) || documents[0] || null;
+
+  const openEvidence = (docName: string, snippet: string) => {
+    setSelectedDocName(docName);
+    setHighlightedSnippet(snippet);
+    setActiveTab("extraction");
+  };
+
+  return (
+    <div className="space-y-5">
+      {/* Header Banner */}
+      <div className="bg-white rounded-xl border border-slate-200 p-5 space-y-4">
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div>
+            <div className="flex flex-wrap items-center gap-2.5">
+              <h1 className="font-mono text-xl font-bold text-slate-900">{claim.claim_number}</h1>
+              <StatusBadge value={claim.status} />
+              {ai_recommendation && <StatusBadge value={ai_recommendation.recommended_action} />}
+              {claim.scenario_tag && (
+                <span className="rounded bg-slate-100 px-2 py-0.5 text-xs font-mono text-slate-600">
+                  {claim.scenario_tag}
+                </span>
+              )}
+            </div>
+            <p className="text-sm text-slate-600 mt-1">
+              <strong>{claim.patient_name}</strong> ({claim.patient_member_masked}) • {claim.hospital_name}{" "}
+              <span className="text-xs font-semibold">
+                ({claim.hospital_is_network ? "Network Hospital" : "Non-Network"})
+              </span>
+            </p>
+            <p className="text-xs text-slate-500 mt-0.5">
+              Diagnosis: {claim.diagnosis || "—"} | Procedure: {claim.procedure_name || "—"} | Policy: {claim.policy_number || "Missing"}
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            {canEdit && (
+              <button
+                type="button"
+                onClick={() => reprocessMut.mutate()}
+                disabled={reprocessMut.isPending}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-700"
+              >
+                <RefreshCw className={`h-3.5 w-3.5 ${reprocessMut.isPending ? "animate-spin" : ""}`} />
+                Re-run Analysis
+              </button>
+            )}
+          </div>
+        </div>
+
+        {/* Owner / Pending Action / Delay Banner */}
+        <div className="grid grid-cols-1 md:grid-cols-4 gap-3 text-xs border-t border-slate-100 pt-3">
+          <div>
+            <span className="text-slate-500">Current Owner</span>
+            <div className="font-semibold text-slate-900">{claim.current_owner_name} ({claim.current_queue})</div>
+          </div>
+          <div>
+            <span className="text-slate-500">Pending Action</span>
+            <div className="font-semibold text-slate-900">{claim.pending_action}</div>
+          </div>
+          <div>
+            <span className="text-slate-500">Delay / Routing Signal</span>
+            <div className="font-semibold text-amber-800">{claim.delay_reason || "None"}</div>
+          </div>
+          <div>
+            <span className="text-slate-500">Stage Age / SLA</span>
+            <div className="font-semibold text-slate-900">
+              {claim.time_in_stage_hours}h in stage (Target: {formatDateTime(claim.sla_target_at)})
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {actionFeedback && (
+        <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-sm text-emerald-900 flex items-center justify-between">
+          <span>{actionFeedback}</span>
+          <button onClick={() => setActionFeedback(null)} className="text-xs underline">Dismiss</button>
+        </div>
+      )}
+
+      {/* Tabs */}
+      <div className="flex flex-wrap gap-1 border-b border-slate-200">
+        {(
+          [
+            ["overview", "Overview & Reviewer Decision"],
+            ["extraction", `Documents & Evidence (${documents.length})`],
+            ["policy", `Policy Coverage (${coverage_evaluations.length})`],
+            ["anomalies", `Billing & Anomalies (${anomalies.length})`],
+            ["timeline", `Journey Timeline (${status_history.length})`],
+            ["audit", `Audit Trail (${audit_events.length})`],
+          ] as Array<[WorkspaceTab, string]>
+        ).map(([tabKey, label]) => (
+          <button
+            key={tabKey}
+            type="button"
+            onClick={() => setActiveTab(tabKey)}
+            className={`px-4 py-2.5 text-xs font-semibold border-b-2 transition ${
+              activeTab === tabKey
+                ? "border-brand-600 text-brand-700 bg-white rounded-t-lg"
+                : "border-transparent text-slate-600 hover:text-slate-900"
+            }`}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+
+      {/* TAB 1: Overview & Reviewer Actions */}
+      {activeTab === "overview" && (
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <div className="lg:col-span-2 space-y-5">
+            {/* Financial Breakdown */}
+            <div className="bg-white rounded-xl border border-slate-200 p-5">
+              <h2 className="text-sm font-semibold text-slate-900 mb-3">Deterministic Financial Estimate</h2>
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 text-sm">
+                <div className="rounded-lg bg-slate-50 p-3 border">
+                  <div className="text-xs text-slate-500">Claimed Total</div>
+                  <div className="font-bold text-slate-900 mt-0.5">{formatINR(claim.claimed_amount)}</div>
+                </div>
+                <div className="rounded-lg bg-emerald-50 p-3 border border-emerald-200">
+                  <div className="text-xs text-emerald-800">Est. Insurer Share</div>
+                  <div className="font-bold text-emerald-900 mt-0.5">{formatINR(claim.estimated_insurer_pay)}</div>
+                </div>
+                <div className="rounded-lg bg-amber-50 p-3 border border-amber-200">
+                  <div className="text-xs text-amber-800">Est. Patient Share</div>
+                  <div className="font-bold text-amber-900 mt-0.5">{formatINR(claim.estimated_patient_pay)}</div>
+                </div>
+                <div className="rounded-lg bg-blue-50 p-3 border border-blue-200">
+                  <div className="text-xs text-blue-800">Final Approved</div>
+                  <div className="font-bold text-blue-900 mt-0.5">{formatINR(claim.approved_amount)}</div>
+                </div>
+              </div>
+            </div>
+
+            {/* AI Recommendation & Confidence */}
+            {ai_recommendation && (
+              <div className="bg-white rounded-xl border border-slate-200 p-5 space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <h2 className="text-sm font-semibold text-slate-900">Explainable AI Decision Support</h2>
+                    <div className="text-xs text-slate-500">
+                      Provider: {ai_recommendation.provider_name} • Always requires human reviewer confirmation
+                    </div>
+                  </div>
+                  <StatusBadge value={ai_recommendation.recommended_action} />
+                </div>
+
+                <p className="text-sm text-slate-700 bg-slate-50 rounded-lg p-3.5 border border-slate-200">
+                  {ai_recommendation.rationale}
+                </p>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <ConfidenceMeter label="Overall Confidence" value={ai_recommendation.overall_confidence} tooltip="Weighted score across completeness, coverage certainty, extraction quality, and inverse anomaly risk" />
+                  <ConfidenceMeter label="Completeness Score" value={ai_recommendation.completeness_score} tooltip="Percentage of mandatory claim documents present and readable" />
+                  <ConfidenceMeter label="Coverage Rule Confidence" value={ai_recommendation.coverage_confidence} tooltip="Certainty of deterministic policy rule evaluations" />
+                  <ConfidenceMeter label="Extraction Confidence" value={ai_recommendation.extraction_confidence} tooltip="Average OCR and field extraction confidence across packet documents" />
+                  <ConfidenceMeter label="Anomaly Risk Score" value={ai_recommendation.anomaly_risk_score} tooltip="Risk score derived from billing/consistency flags (higher = more anomalies)" invertRisk />
+                </div>
+
+                {ai_recommendation.routing_reasons.length > 0 && (
+                  <div className="rounded-lg bg-amber-50 border border-amber-200 p-3 text-xs text-amber-900 space-y-1">
+                    <div className="font-semibold">Human Review Routing Triggers:</div>
+                    <ul className="list-disc pl-4 space-y-0.5">
+                      {ai_recommendation.routing_reasons.map((r) => <li key={r}>{r}</li>)}
+                    </ul>
+                  </div>
+                )}
+
+                {ai_recommendation.unresolved_questions.length > 0 && (
+                  <div className="text-xs space-y-1">
+                    <div className="font-semibold text-slate-800">Unresolved Questions:</div>
+                    <ul className="list-disc pl-4 text-slate-600 space-y-0.5">
+                      {ai_recommendation.unresolved_questions.map((q) => <li key={q}>{q}</li>)}
+                    </ul>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* Completeness Checklist */}
+            <div className="bg-white rounded-xl border border-slate-200 p-5 space-y-3">
+              <h2 className="text-sm font-semibold text-slate-900">Submission Completeness Validation</h2>
+              <div className="space-y-2">
+                {completeness.map((c) => (
+                  <div
+                    key={c.id}
+                    className={`rounded-lg border p-3 text-xs ${
+                      c.is_complete
+                        ? "bg-emerald-50 border-emerald-200 text-emerald-900"
+                        : "bg-amber-50 border-amber-200 text-amber-950"
+                    }`}
+                  >
+                    <div className="flex items-center justify-between font-semibold">
+                      <span>{c.missing_item}</span>
+                      <span>{c.is_complete ? "COMPLETE" : `${c.severity} • ${c.responsible_party}`}</span>
+                    </div>
+                    <p className="mt-1 opacity-90">{c.why_required}</p>
+                    <p className="mt-1 font-medium">Next Action: {c.recommended_action}</p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          {/* Right Column: Reviewer Controls + Upload */}
+          <div className="space-y-5">
+            {isStaff && (
+              <div className="bg-white rounded-xl border border-slate-200 p-5 space-y-4">
+                <h2 className="text-sm font-semibold text-slate-900">Reviewer Decision &amp; Controls</h2>
+
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">Action</label>
+                  <select
+                    aria-label="Reviewer action"
+                    value={actionType}
+                    onChange={(e) => setActionType(e.target.value)}
+                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                  >
+                    <option value="APPROVE">Approve Claim</option>
+                    <option value="RAISE_QUERY">Raise Query to Hospital</option>
+                    <option value="REQUEST_DOCUMENTS">Request Missing Documents</option>
+                    <option value="RETURN_FOR_CORRECTION">Return for Correction</option>
+                    <option value="OVERRIDE_AI">Override AI Finding</option>
+                    <option value="REJECT">Reject Claim (Requires Clause)</option>
+                  </select>
+                </div>
+
+                {actionType === "APPROVE" && (
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">Approved Amount (INR)</label>
+                    <input
+                      type="number"
+                      step="0.01"
+                      value={approvedAmount}
+                      onChange={(e) => setApprovedAmount(e.target.value)}
+                      placeholder={String(claim.estimated_insurer_pay || claim.claimed_amount)}
+                      className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                    />
+                  </div>
+                )}
+
+                {actionType === "REJECT" && (
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">Exact Policy Clause Citation *</label>
+                    <select
+                      aria-label="Rejection policy clause"
+                      value={citedClauseId}
+                      onChange={(e) => setCitedClauseId(e.target.value)}
+                      className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                    >
+                      <option value="POL-2026-SEC-3.1">POL-2026-SEC-3.1 (30-Day Waiting Period)</option>
+                      <option value="POL-2026-SEC-3.2">POL-2026-SEC-3.2 (PED Waiting Period)</option>
+                      <option value="POL-2026-SEC-4.4">POL-2026-SEC-4.4 (Network Hospital Requirement)</option>
+                      <option value="POL-2026-EXC-5.1">POL-2026-EXC-5.1 (Cosmetic Exclusion)</option>
+                      <option value="POL-2026-EXC-5.2">POL-2026-EXC-5.2 (Non-Medical Exclusion)</option>
+                      <option value="POL-2026-SEC-2.1">POL-2026-SEC-2.1 (Policy Effective Dates)</option>
+                    </select>
+                  </div>
+                )}
+
+                {actionType === "OVERRIDE_AI" && (
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">Override Reason *</label>
+                    <input
+                      value={overrideReason}
+                      onChange={(e) => setOverrideReason(e.target.value)}
+                      placeholder="Mandatory rationale for overriding AI finding"
+                      className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                    />
+                  </div>
+                )}
+
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    Reviewer Comment {["RAISE_QUERY", "REQUEST_DOCUMENTS", "REJECT"].includes(actionType) ? "*" : ""}
+                  </label>
+                  <textarea
+                    rows={3}
+                    value={actionComment}
+                    onChange={(e) => setActionComment(e.target.value)}
+                    placeholder="Enter clinical/policy rationale..."
+                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                  />
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => setConfirmOpen(true)}
+                  className={`w-full rounded-lg py-2.5 text-sm font-semibold text-white ${
+                    actionType === "REJECT" ? "bg-rose-600 hover:bg-rose-700" : "bg-brand-600 hover:bg-brand-700"
+                  }`}
+                >
+                  Submit {actionType.replace(/_/g, " ")}
+                </button>
+
+                {reviewerActionMut.error && (
+                  <p className="text-xs text-rose-600">
+                    {reviewerActionMut.error instanceof Error ? reviewerActionMut.error.message : "Action failed"}
+                  </p>
+                )}
+
+                {/* Reassign */}
+                <div className="border-t border-slate-100 pt-3 space-y-2">
+                  <label className="block text-xs font-semibold text-slate-700">Reassign Owner</label>
+                  <div className="flex gap-2">
+                    <select
+                      aria-label="Reassign owner"
+                      value={reassignUserId}
+                      onChange={(e) => setReassignUserId(e.target.value)}
+                      className="flex-1 rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs"
+                    >
+                      <option value="">Select reviewer/manager...</option>
+                      {(usersQuery.data || [])
+                        .filter((u) => ["reviewer", "manager"].includes(u.role))
+                        .map((u) => (
+                          <option key={u.id} value={u.id}>{u.full_name}</option>
+                        ))}
+                    </select>
+                    <button
+                      type="button"
+                      disabled={!reassignUserId || assignMut.isPending}
+                      onClick={() => assignMut.mutate()}
+                      className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-semibold hover:bg-slate-50 disabled:opacity-40"
+                    >
+                      Assign
+                    </button>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* Quick Document Upload */}
+            {canEdit && (
+              <div className="bg-white rounded-xl border border-slate-200 p-5 space-y-3">
+                <h2 className="text-sm font-semibold text-slate-900 flex items-center gap-2">
+                  <UploadCloud className="h-4 w-4 text-brand-600" />
+                  Add Supporting Document
+                </h2>
+                <select
+                  aria-label="Additional document type"
+                  value={uploadDocType}
+                  onChange={(e) => setUploadDocType(e.target.value)}
+                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs"
+                >
+                  <option value="DISCHARGE_SUMMARY">Discharge Summary</option>
+                  <option value="HOSPITAL_BILL">Hospital Bill</option>
+                  <option value="PRESCRIPTION">Prescription</option>
+                  <option value="DIAGNOSTIC_REPORT">Diagnostic Report</option>
+                  <option value="IDENTITY">Identity Document</option>
+                  <option value="POLICY_DOCUMENT">Policy Document</option>
+                </select>
+                <input
+                  type="file"
+                  accept=".pdf,.png,.jpg,.jpeg,.txt,.json"
+                  onChange={(e) => setUploadFile(e.target.files?.[0] || null)}
+                  className="w-full text-xs"
+                />
+                <button
+                  type="button"
+                  disabled={!uploadFile || uploadMut.isPending}
+                  onClick={() => uploadMut.mutate()}
+                  className="w-full rounded-lg bg-slate-900 text-white py-2 text-xs font-semibold disabled:opacity-40"
+                >
+                  {uploadMut.isPending ? "Uploading & Processing..." : "Upload & Re-Process"}
+                </button>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* TAB 2: Extracted Fields beside Source Evidence */}
+      {activeTab === "extraction" && (
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <div className="bg-white rounded-xl border border-slate-200 overflow-hidden">
+            <div className="px-5 py-3.5 border-b border-slate-200 flex items-center justify-between">
+              <h2 className="text-sm font-semibold text-slate-900">Extracted &amp; Normalized Fields</h2>
+              <span className="text-xs text-slate-500">Click citation to view source snippet</span>
+            </div>
+            <div className="divide-y divide-slate-100 max-h-[600px] overflow-y-auto">
+              {extracted_fields.map((f) => (
+                <div key={f.id} className="p-4 text-xs space-y-1.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-semibold text-slate-700 uppercase">{f.field_name.replace(/_/g, " ")}</span>
+                    <div className="flex items-center gap-2">
+                      <span className={`rounded px-1.5 py-0.5 font-semibold ${f.confidence < 0.7 ? "bg-rose-50 text-rose-700" : "bg-emerald-50 text-emerald-700"}`}>
+                        {Math.round(f.confidence * 100)}% conf
+                      </span>
+                      {f.manually_corrected && (
+                        <span className="rounded bg-blue-50 text-blue-700 px-1.5 py-0.5 font-semibold">
+                          Corrected
+                        </span>
+                      )}
+                      {canEdit && (
+                        <button
+                          type="button"
+                          onClick={() => setEditingField({ id: f.id, name: f.field_name, value: f.normalized_value })}
+                          className="text-slate-500 hover:text-brand-700"
+                          title="Correct extracted field"
+                        >
+                          <Edit3 className="h-3.5 w-3.5" />
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                  <div className="text-sm font-semibold text-slate-900">{f.normalized_value}</div>
+                  <button
+                    type="button"
+                    onClick={() => openEvidence(f.source_document_name, f.evidence_snippet)}
+                    className="text-left text-[11px] text-brand-700 hover:underline flex items-center gap-1"
+                  >
+                    <FileText className="h-3 w-3 shrink-0" />
+                    Source: {f.source_document_name} (p.{f.page_number ?? 1}) — &ldquo;{f.evidence_snippet}&rdquo;
+                  </button>
+                  {f.correction_history.length > 0 && (
+                    <div className="text-[11px] text-slate-500 bg-slate-50 rounded p-1.5">
+                      Last edit: {f.correction_history[f.correction_history.length - 1].old_value} → {f.correction_history[f.correction_history.length - 1].new_value} ({f.correction_history[f.correction_history.length - 1].reason})
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <div className="bg-white rounded-xl border border-slate-200 overflow-hidden flex flex-col">
+            <div className="px-5 py-3.5 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+              <h2 className="text-sm font-semibold text-slate-900">Document Evidence Viewer</h2>
+              <select
+                aria-label="Select document to inspect"
+                value={activeDoc?.original_filename || ""}
+                onChange={(e) => { setSelectedDocName(e.target.value); setHighlightedSnippet(""); }}
+                className="rounded border border-slate-300 px-2.5 py-1 text-xs"
+              >
+                {documents.map((d) => (
+                  <option key={d.id} value={d.original_filename}>
+                    [{d.document_type}] {d.original_filename}
+                  </option>
+                ))}
+              </select>
+            </div>
+            {activeDoc ? (
+              <div className="p-4 space-y-3 flex-1 overflow-y-auto max-h-[560px]">
+                <div className="flex flex-wrap gap-3 text-xs text-slate-600">
+                  <span>OCR Confidence: <strong>{Math.round(activeDoc.ocr_confidence * 100)}%</strong></span>
+                  <span>Pages: <strong>{activeDoc.page_count}</strong></span>
+                  <span>Signature: <strong>{activeDoc.has_signature ? "Present" : "Missing / Unclear"}</strong></span>
+                </div>
+                {highlightedSnippet && (
+                  <div className="rounded-lg bg-amber-50 border border-amber-200 p-2.5 text-xs text-amber-950">
+                    <strong>Cited Snippet:</strong> {highlightedSnippet}
+                  </div>
+                )}
+                <pre className="whitespace-pre-wrap rounded-lg bg-slate-900 text-slate-100 p-4 text-xs font-mono leading-relaxed overflow-x-auto">
+                  {activeDoc.extracted_text || "(No extractable text)"}
+                </pre>
+              </div>
+            ) : (
+              <div className="p-6 text-sm text-slate-500">No documents uploaded yet.</div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* TAB 3: Policy Coverage & Citations */}
+      {activeTab === "policy" && (
+        <div className="bg-white rounded-xl border border-slate-200 divide-y divide-slate-100">
+          {coverage_evaluations.map((ev) => (
+            <div key={ev.id} className="p-5 space-y-2">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2.5">
+                  <StatusBadge value={ev.result} />
+                  <h3 className="text-sm font-bold text-slate-900">{ev.rule_name}</h3>
+                </div>
+                <span className="text-xs font-mono text-brand-700 bg-brand-50 px-2 py-0.5 rounded border border-brand-100 inline-flex items-center gap-1">
+                  <BookOpen className="h-3 w-3" /> {ev.clause_id} {ev.policy_page_number ? `(Page ${ev.policy_page_number})` : ""}
+                </span>
+              </div>
+              <p className="text-sm text-slate-700">{ev.explanation}</p>
+              <blockquote className="rounded-lg bg-slate-50 border-l-4 border-brand-600 p-3 text-xs text-slate-700 italic">
+                &ldquo;{ev.clause_text}&rdquo;
+              </blockquote>
+              <div className="text-xs text-slate-500 flex flex-wrap gap-4">
+                <span>Evidence: {ev.claim_evidence}</span>
+                <span>Confidence: {Math.round(ev.confidence * 100)}%</span>
+                {ev.human_review_required && <span className="text-amber-700 font-semibold">Human Review Required</span>}
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {/* TAB 4: Anomalies & Itemized Bills */}
+      {activeTab === "anomalies" && (
+        <div className="space-y-6">
+          <div className="bg-white rounded-xl border border-slate-200 p-5 space-y-3">
+            <h2 className="text-sm font-semibold text-slate-900">Detected Billing &amp; Consistency Anomalies</h2>
+            {anomalies.length === 0 ? (
+              <div className="text-sm text-emerald-700 flex items-center gap-2">
+                <CheckCircle2 className="h-4 w-4" /> No billing or consistency anomalies detected.
+              </div>
+            ) : (
+              <div className="space-y-3">
+                {anomalies.map((a) => (
+                  <div key={a.id} className="rounded-xl border border-slate-200 p-4 space-y-2">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex items-center gap-2">
+                        <StatusBadge value={a.severity} />
+                        <span className="text-xs font-mono font-semibold text-slate-800">{a.category}</span>
+                        {a.is_heuristic && (
+                          <span className="rounded bg-purple-50 text-purple-800 border border-purple-200 px-2 py-0.5 text-[11px] font-semibold">
+                            Heuristic Signal (Not Confirmed Fraud)
+                          </span>
+                        )}
+                        {a.is_overridden && (
+                          <span className="rounded bg-slate-100 text-slate-700 px-2 py-0.5 text-[11px] font-semibold">
+                            Overridden: {a.override_reason}
+                          </span>
+                        )}
+                      </div>
+                      <span className="text-xs text-slate-500">Confidence: {Math.round(a.confidence * 100)}%</span>
+                    </div>
+                    <p className="text-sm text-slate-800">{a.description}</p>
+                    <div className="text-xs text-slate-600">
+                      <strong>Affected:</strong> {a.affected_field_or_line} • <strong>Evidence:</strong> {a.supporting_evidence}
+                    </div>
+                    <div className="text-xs font-medium text-brand-700">
+                      Recommended Action: {a.recommended_action}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {bills.map((bill) => (
+            <div key={bill.id} className="bg-white rounded-xl border border-slate-200 overflow-x-auto">
+              <div className="px-5 py-3.5 border-b border-slate-200 flex items-center justify-between text-sm">
+                <span className="font-semibold text-slate-900">Itemized Bill: {bill.invoice_number}</span>
+                <span className="text-xs text-slate-600">
+                  Subtotal: {formatINR(bill.subtotal_amount)} | Claimed Total: <strong>{formatINR(bill.total_claimed_amount)}</strong>
+                </span>
+              </div>
+              <table className="min-w-full divide-y divide-slate-200 text-xs">
+                <thead className="bg-slate-50 text-left font-semibold text-slate-600">
+                  <tr>
+                    <th className="px-4 py-2">#</th>
+                    <th className="px-4 py-2">Date</th>
+                    <th className="px-4 py-2">Category</th>
+                    <th className="px-4 py-2">Description</th>
+                    <th className="px-4 py-2">Qty</th>
+                    <th className="px-4 py-2">Unit</th>
+                    <th className="px-4 py-2">Line Total</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {bill.lines.map((l) => (
+                    <tr key={l.id} className={l.is_non_medical ? "bg-amber-50/60" : ""}>
+                      <td className="px-4 py-2">{l.line_number}</td>
+                      <td className="px-4 py-2">{l.service_date || "—"}</td>
+                      <td className="px-4 py-2">{l.category}</td>
+                      <td className="px-4 py-2 font-medium">
+                        {l.description}
+                        {l.is_non_medical && (
+                          <span className="ml-2 rounded bg-amber-100 text-amber-800 px-1.5 py-0.5 text-[10px]">
+                            Non-Medical
+                          </span>
+                        )}
+                      </td>
+                      <td className="px-4 py-2">{l.quantity}</td>
+                      <td className="px-4 py-2">{formatINR(l.unit_price)}</td>
+                      <td className="px-4 py-2 font-semibold">{formatINR(l.line_total)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {/* TAB 5: Journey Timeline */}
+      {activeTab === "timeline" && (
+        <div className="bg-white rounded-xl border border-slate-200 p-5 space-y-4">
+          <h2 className="text-sm font-semibold text-slate-900">Claim Journey &amp; Ownership History</h2>
+          <ol className="relative border-l border-slate-200 ml-3 space-y-5">
+            {status_history.map((h) => (
+              <li key={h.id} className="ml-6">
+                <span className="absolute -left-2.5 flex h-5 w-5 items-center justify-center rounded-full bg-brand-50 ring-4 ring-white">
+                  <Clock className="h-3 w-3 text-brand-700" />
+                </span>
+                <div className="flex flex-wrap items-center gap-2">
+                  <StatusBadge value={h.to_status} />
+                  <span className="text-xs text-slate-500">{formatDateTime(h.created_at)}</span>
+                  <span className="text-xs font-medium text-slate-700">Owner: {h.owner_name}</span>
+                </div>
+                <p className="text-xs text-slate-600 mt-1">{h.reason}</p>
+              </li>
+            ))}
+          </ol>
+        </div>
+      )}
+
+      {/* TAB 6: Audit Trail */}
+      {activeTab === "audit" && (
+        <div className="bg-white rounded-xl border border-slate-200 overflow-x-auto">
+          <table className="min-w-full divide-y divide-slate-200 text-xs">
+            <thead className="bg-slate-50 text-left font-semibold text-slate-600">
+              <tr>
+                <th className="px-4 py-2.5">Timestamp (UTC/Local)</th>
+                <th className="px-4 py-2.5">Actor</th>
+                <th className="px-4 py-2.5">Event Type</th>
+                <th className="px-4 py-2.5">Transition</th>
+                <th className="px-4 py-2.5">Reason</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100">
+              {audit_events.map((ev) => (
+                <tr key={ev.id}>
+                  <td className="px-4 py-2.5 whitespace-nowrap text-slate-500">{formatDateTime(ev.timestamp)}</td>
+                  <td className="px-4 py-2.5 font-medium">{ev.actor_name} ({ev.actor_role})</td>
+                  <td className="px-4 py-2.5 font-mono text-brand-700">{ev.event_type}</td>
+                  <td className="px-4 py-2.5">{ev.previous_state ? `${ev.previous_state} → ` : ""}{ev.new_state || "—"}</td>
+                  <td className="px-4 py-2.5 text-slate-600">{ev.reason}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      {/* Confirmation Dialog for Reviewer Final Actions */}
+      {confirmOpen && (
+        <div role="dialog" aria-modal="true" className="fixed inset-0 bg-slate-900/50 flex items-center justify-center p-4 z-50">
+          <div className="bg-white rounded-xl max-w-md w-full p-6 space-y-4 shadow-xl">
+            <div className="flex items-center gap-2 text-amber-700 font-semibold">
+              <ShieldAlert className="h-5 w-5" />
+              Confirm Reviewer Action: {actionType.replace(/_/g, " ")}
+            </div>
+            <p className="text-sm text-slate-600">
+              This action will update claim <strong>{claim.claim_number}</strong> and record an immutable audit trail event under your account ({user?.full_name}).
+            </p>
+            <div className="flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setConfirmOpen(false)}
+                className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={reviewerActionMut.isPending}
+                onClick={() => reviewerActionMut.mutate()}
+                className="rounded-lg bg-brand-600 text-white px-4 py-2 text-sm font-semibold"
+              >
+                {reviewerActionMut.isPending ? "Saving..." : "Confirm"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Field Correction Dialog */}
+      {editingField && (
+        <div role="dialog" aria-modal="true" className="fixed inset-0 bg-slate-900/50 flex items-center justify-center p-4 z-50">
+          <div className="bg-white rounded-xl max-w-md w-full p-6 space-y-4 shadow-xl">
+            <h3 className="font-semibold text-slate-900">Correct Field: {editingField.name}</h3>
+            <input
+              value={editingField.value}
+              onChange={(e) => setEditingField({ ...editingField, value: e.target.value })}
+              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+            />
+            <input
+              value={correctionReason}
+              onChange={(e) => setCorrectionReason(e.target.value)}
+              placeholder="Reason for manual correction (required)..."
+              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+            />
+            <div className="flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setEditingField(null)}
+                className="rounded-lg border border-slate-300 px-4 py-2 text-sm"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={correctionReason.trim().length < 3 || correctFieldMut.isPending}
+                onClick={() => correctFieldMut.mutate()}
+                className="rounded-lg bg-brand-600 text-white px-4 py-2 text-sm font-semibold disabled:opacity-40"
+              >
+                Save Correction
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};

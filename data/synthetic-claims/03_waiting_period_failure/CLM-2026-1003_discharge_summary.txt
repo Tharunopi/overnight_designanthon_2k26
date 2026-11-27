@@ -1,0 +1,11 @@
+=== SYNTHETIC DEMO DISCHARGE SUMMARY ===
+Claim Number: CLM-2026-1003
+Patient Name: Meera Deshmukh (Demo)
+Policy Number: POL-SYNTH-2026-103
+Admission Date: 2026-11-12
+Discharge Date: 2026-11-15
+Primary Diagnosis: Acute Gastritis
+Procedure: Inpatient Medical Management & Endoscopy
+Treating Physician: Dr. S. Hegde
+Clinical Course: Patient admitted for Acute Gastritis and underwent Inpatient Medical Management & Endoscopy. Post-op recovery stable.
+Treating Consultant Signature: Signed

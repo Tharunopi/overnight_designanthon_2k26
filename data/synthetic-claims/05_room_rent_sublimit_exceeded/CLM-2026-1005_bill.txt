@@ -1,0 +1,23 @@
+=== SYNTHETIC DEMO HOSPITAL BILL (NO REAL PATIENT DATA) ===
+Claim Number: CLM-2026-1005
+Invoice Number: INV-SYNTH-1005
+Patient Name: Priya Venkatesh (Demo)
+Member ID: MEM-SYNTH-1005
+Policy Number: POL-SYNTH-2026-105
+Hospital Name: Sankara Care Multi-Specialty Hospital (Demo)
+Network Status: Network
+Admission Date: 2026-11-15
+Discharge Date: 2026-11-18
+Diagnosis: Severe Community-Acquired Pneumonia
+Diagnosis Code: J18.9
+Procedure: Inpatient IV Antibiotic Therapy (Pneumonia)
+Procedure Code: J18.9
+Treating Physician: Dr. A. Gokhale
+Room Category: Deluxe Suite
+LINE | 2026-11-15 | Room Rent | Deluxe Suite Room Charges (3 days) | 3 | 12000.00 | 36000.00
+LINE | 2026-11-16 | Pharmacy | IV Antibiotics & Nebulization | 1 | 38000.00 | 38000.00
+LINE | 2026-11-15 | Diagnostics | Chest CT & Blood Culture | 1 | 19000.00 | 19000.00
+LINE | 2026-11-15 | Non-Medical | Patient Comfort & Toiletries Kit | 1 | 3000.00 | 3000.00
+Total Claimed Amount: INR 96000.00
+
+Authorized Billing Officer Signature: Verified

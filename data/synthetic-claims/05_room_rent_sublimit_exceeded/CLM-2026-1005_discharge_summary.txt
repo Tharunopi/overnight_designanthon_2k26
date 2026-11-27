@@ -1,0 +1,11 @@
+=== SYNTHETIC DEMO DISCHARGE SUMMARY ===
+Claim Number: CLM-2026-1005
+Patient Name: Priya Venkatesh (Demo)
+Policy Number: POL-SYNTH-2026-105
+Admission Date: 2026-11-15
+Discharge Date: 2026-11-18
+Primary Diagnosis: Severe Community-Acquired Pneumonia
+Procedure: Inpatient IV Antibiotic Therapy (Pneumonia)
+Treating Physician: Dr. A. Gokhale
+Clinical Course: Patient admitted for Severe Community-Acquired Pneumonia and underwent Inpatient IV Antibiotic Therapy (Pneumonia). Post-op recovery stable.
+Treating Consultant Signature: Signed

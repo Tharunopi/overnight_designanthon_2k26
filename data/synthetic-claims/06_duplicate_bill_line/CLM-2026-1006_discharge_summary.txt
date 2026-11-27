@@ -1,0 +1,11 @@
+=== SYNTHETIC DEMO DISCHARGE SUMMARY ===
+Claim Number: CLM-2026-1006
+Patient Name: Siddharth Joshi (Demo)
+Policy Number: POL-SYNTH-2026-106
+Admission Date: 2026-11-17
+Discharge Date: 2026-11-20
+Primary Diagnosis: Coronary Artery Disease - Single Vessel
+Procedure: Coronary Angioplasty with DES
+Treating Physician: Dr. V. Narayanan
+Clinical Course: Patient admitted for Coronary Artery Disease - Single Vessel and underwent Coronary Angioplasty with DES. Post-op recovery stable.
+Treating Consultant Signature: Signed

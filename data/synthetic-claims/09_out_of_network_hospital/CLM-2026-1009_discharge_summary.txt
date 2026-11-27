@@ -1,0 +1,11 @@
+=== SYNTHETIC DEMO DISCHARGE SUMMARY ===
+Claim Number: CLM-2026-1009
+Patient Name: Kavita Krishnan (Demo)
+Policy Number: POL-SYNTH-2026-109
+Admission Date: 2026-11-19
+Discharge Date: 2026-11-21
+Primary Diagnosis: Left Inguinal Hernia
+Procedure: Laparoscopic Hernia Repair
+Treating Physician: Dr. D. Kapoor
+Clinical Course: Patient admitted for Left Inguinal Hernia and underwent Laparoscopic Hernia Repair. Post-op recovery stable.
+Treating Consultant Signature: Signed

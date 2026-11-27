@@ -1,0 +1,24 @@
+=== SYNTHETIC DEMO HOSPITAL BILL (NO REAL PATIENT DATA) ===
+Claim Number: CLM-2026-1010
+Invoice Number: INV-SYNTH-1010
+Patient Name: Ananya Sharma (Demo)
+Member ID: MEM-SYNTH-1001
+Policy Number: POL-SYNTH-2026-101
+Hospital Name: Sankara Care Multi-Specialty Hospital (Demo)
+Network Status: Network
+Admission Date: 2026-11-10
+Discharge Date: 2026-11-13
+Diagnosis: Acute Appendicitis
+Diagnosis Code: K35.80
+Procedure: Laparoscopic Appendectomy
+Procedure Code: 44970
+Treating Physician: Dr. R. Subramanian
+Room Category: Single Private AC
+LINE | 2026-11-10 | Room Rent | Single Private AC Room (3 days) | 3 | 4500.00 | 13500.00
+LINE | 2026-11-11 | Surgery | Laparoscopic Appendectomy Surgeon & OT | 1 | 52000.00 | 52000.00
+LINE | 2026-11-11 | Anesthesia | General Anesthesia Charges | 1 | 12000.00 | 12000.00
+LINE | 2026-11-12 | Pharmacy | Post-op IV Antibiotics & Analgesics | 1 | 7500.00 | 7500.00
+LINE | 2026-11-10 | Diagnostics | CBC & Ultrasound Abdomen | 1 | 3000.00 | 3000.00
+Total Claimed Amount: INR 88000.00
+
+Authorized Billing Officer Signature: Verified

@@ -1,0 +1,22 @@
+=== SYNTHETIC DEMO HOSPITAL BILL (NO REAL PATIENT DATA) ===
+Claim Number: CLM-2026-1007
+Invoice Number: INV-SYNTH-1007
+Patient Name: Neha Chatterjee (Demo)
+Member ID: MEM-SYNTH-1007
+Policy Number: POL-SYNTH-2026-107
+Hospital Name: Sankara Care Multi-Specialty Hospital (Demo)
+Network Status: Network
+Admission Date: 2026-11-18
+Discharge Date: 2026-11-22
+Diagnosis: Osteoarthritis Right Knee
+Diagnosis Code: M17.11
+Procedure: Total Knee Replacement
+Procedure Code: 27447
+Treating Physician: Dr. M. Sengupta
+Room Category: Single Private AC
+LINE | 2026-11-18 | Room Rent | Single Private AC Room (4 days) | 4 | 4800.00 | 19200.00
+LINE | 2026-11-19 | Surgery | Primary Knee Replacement & Implant | 1 | 140000.00 | 140000.00
+LINE | 2026-11-20 | Physiotherapy | Inpatient Rehab Sessions | 1 | 10800.00 | 10800.00
+Total Claimed Amount: INR 195000.00
+
+Authorized Billing Officer Signature: Verified

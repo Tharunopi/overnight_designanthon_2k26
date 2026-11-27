@@ -1,0 +1,21 @@
+=== SYNTHETIC DEMO HOSPITAL BILL (NO REAL PATIENT DATA) ===
+Claim Number: CLM-2026-1004
+Invoice Number: INV-SYNTH-1004
+Patient Name: Kabir Malhotra (Demo)
+Member ID: MEM-SYNTH-1004
+Policy Number: POL-SYNTH-2026-104
+Hospital Name: Apex Heart & Surgical Institute (Demo)
+Network Status: Network
+Admission Date: 2026-11-16
+Discharge Date: 2026-11-17
+Diagnosis: Elective Nasal Bridge Contour Concern
+Diagnosis Code: Z41.1
+Procedure: Cosmetic Rhinoplasty
+Procedure Code: 30400
+Treating Physician: Dr. P. Bhatia
+Room Category: Single Private AC
+LINE | 2026-11-16 | Room Rent | Single Private AC Room (1 day) | 1 | 5000.00 | 5000.00
+LINE | 2026-11-16 | Surgery | Cosmetic Rhinoplasty Procedure | 1 | 87000.00 | 87000.00
+Total Claimed Amount: INR 92000.00
+
+Authorized Billing Officer Signature: Verified

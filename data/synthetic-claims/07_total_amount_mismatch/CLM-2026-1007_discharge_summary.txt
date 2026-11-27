@@ -1,0 +1,11 @@
+=== SYNTHETIC DEMO DISCHARGE SUMMARY ===
+Claim Number: CLM-2026-1007
+Patient Name: Neha Chatterjee (Demo)
+Policy Number: POL-SYNTH-2026-107
+Admission Date: 2026-11-18
+Discharge Date: 2026-11-22
+Primary Diagnosis: Osteoarthritis Right Knee
+Procedure: Total Knee Replacement
+Treating Physician: Dr. M. Sengupta
+Clinical Course: Patient admitted for Osteoarthritis Right Knee and underwent Total Knee Replacement. Post-op recovery stable.
+Treating Consultant Signature: Signed

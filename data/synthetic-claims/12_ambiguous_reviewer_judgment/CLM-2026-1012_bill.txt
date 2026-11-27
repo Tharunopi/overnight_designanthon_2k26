@@ -1,0 +1,22 @@
+=== SYNTHETIC DEMO HOSPITAL BILL (NO REAL PATIENT DATA) ===
+Claim Number: CLM-2026-1012
+Invoice Number: INV-SYNTH-1012
+Patient Name: Divya Bansal (Demo)
+Member ID: MEM-SYNTH-1011
+Policy Number: POL-SYNTH-2026-111
+Hospital Name: Sankara Care Multi-Specialty Hospital (Demo)
+Network Status: Network
+Admission Date: 2026-11-14
+Discharge Date: 2026-11-20
+Diagnosis: Uncontrolled Hypertension with Inguinal Hernia Evaluation
+Diagnosis Code: I10
+Procedure: Laparoscopic Hernia Repair
+Procedure Code: 49650
+Treating Physician: Dr. R. Subramanian
+Room Category: Single Private AC
+LINE | 2026-11-14 | Room Rent | Single Private AC Room (6 days) | 6 | 4800.00 | 28800.00
+LINE | 2026-11-16 | Surgery | Laparoscopic Hernia Repair | 1 | 52200.00 | 52200.00
+LINE | 2026-11-17 | Pharmacy | Antihypertensive Stabilization & Meds | 1 | 10000.00 | 10000.00
+Total Claimed Amount: INR 91000.00
+
+Authorized Billing Officer Signature: Verified

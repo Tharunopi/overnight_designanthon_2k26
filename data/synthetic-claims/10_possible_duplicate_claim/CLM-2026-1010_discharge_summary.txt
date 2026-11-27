@@ -1,0 +1,11 @@
+=== SYNTHETIC DEMO DISCHARGE SUMMARY ===
+Claim Number: CLM-2026-1010
+Patient Name: Ananya Sharma (Demo)
+Policy Number: POL-SYNTH-2026-101
+Admission Date: 2026-11-10
+Discharge Date: 2026-11-13
+Primary Diagnosis: Acute Appendicitis
+Procedure: Laparoscopic Appendectomy
+Treating Physician: Dr. R. Subramanian
+Clinical Course: Patient admitted for Acute Appendicitis and underwent Laparoscopic Appendectomy. Post-op recovery stable.
+Treating Consultant Signature: Signed

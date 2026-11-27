@@ -1,0 +1,11 @@
+=== SYNTHETIC DEMO DISCHARGE SUMMARY ===
+Claim Number: CLM-2026-1004
+Patient Name: Kabir Malhotra (Demo)
+Policy Number: POL-SYNTH-2026-104
+Admission Date: 2026-11-16
+Discharge Date: 2026-11-17
+Primary Diagnosis: Elective Nasal Bridge Contour Concern
+Procedure: Cosmetic Rhinoplasty
+Treating Physician: Dr. P. Bhatia
+Clinical Course: Patient admitted for Elective Nasal Bridge Contour Concern and underwent Cosmetic Rhinoplasty. Post-op recovery stable.
+Treating Consultant Signature: Signed
