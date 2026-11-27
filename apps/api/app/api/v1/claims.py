@@ -5,6 +5,7 @@ from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from pathlib import Path
 from typing import Any, Dict, Optional
+from uuid import uuid4
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, Response, UploadFile, status
 from sqlalchemy.orm import Session
@@ -223,7 +224,7 @@ def create_claim(
         if not payload.patient_name:
             raise HTTPException(status_code=400, detail="Either patient_id or patient_name is required.")
         patient = Patient(
-            member_id=payload.patient_member_id or f"MEM-{int(datetime.now(UTC).timestamp())}",
+            member_id=payload.patient_member_id or f"MEM-{uuid4().hex[:10].upper()}",
             full_name=payload.patient_name.strip(),
         )
         db.add(patient)
