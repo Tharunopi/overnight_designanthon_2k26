@@ -118,7 +118,7 @@ def _to_claim_summary(db: Session, claim: Claim) -> ClaimSummaryOut:
         updated_at=claim.updated_at,
         sla_target_at=claim.sla_target_at,
         scenario_tag=claim.scenario_tag,
-        is_demo_seeded=claim.is_demo_seeded,
+        is_seeded=claim.is_seeded,
     )
 
 
@@ -1009,7 +1009,7 @@ def execute_reviewer_action(
             db,
             claim_id=claim.id,
             recipient_role="patient",
-            channel="MOCK_EMAIL",
+            channel="EMAIL",
             subject=f"Cashless Claim {claim.claim_number} Approved",
             message=f"Your cashless claim has been approved for INR {claim.approved_amount}.",
         )
@@ -1032,7 +1032,7 @@ def execute_reviewer_action(
             db,
             claim_id=claim.id,
             recipient_role="patient",
-            channel="MOCK_EMAIL",
+            channel="EMAIL",
             subject=f"Update on Cashless Claim {claim.claim_number}",
             message=f"Claim was not approved under policy clause {payload.cited_clause_id}. Reason: {payload.comment}",
         )
@@ -1068,7 +1068,7 @@ def execute_reviewer_action(
             db,
             claim_id=claim.id,
             recipient_role="hospital",
-            channel="MOCK_EMAIL",
+            channel="EMAIL",
             subject=f"Action Required on Claim {claim.claim_number}: {q_subject}",
             message=payload.comment,
         )

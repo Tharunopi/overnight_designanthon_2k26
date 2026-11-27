@@ -37,7 +37,30 @@ describe("Claims Copilot Frontend Core Tests", () => {
     expect(screen.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "84");
   });
 
-  it("validates login form and allows demo quick-fill", async () => {
+  it("validates login form and submits credentials", async () => {
+    const mockFetch = vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.endsWith("/auth/login")) {
+        return new Response(
+          JSON.stringify({
+            access_token: "mock-jwt-token",
+            token_type: "bearer",
+            user: {
+              id: "u-rev",
+              email: "reviewer@claimscopilot.ai",
+              full_name: "Dr. Aditi Rao",
+              role: "reviewer",
+              is_active: true,
+              is_seeded: true,
+            },
+          }),
+          { status: 200 }
+        );
+      }
+      return new Response(JSON.stringify({ items: [], total: 0 }), { status: 200 });
+    });
+    vi.stubGlobal("fetch", mockFetch);
+
     wrapWithProviders(<LoginPage />, "/login");
     const submitBtn = screen.getByRole("button", { name: /sign in/i });
     fireEvent.click(submitBtn);
@@ -46,9 +69,20 @@ describe("Claims Copilot Frontend Core Tests", () => {
       expect(screen.getByText(/enter a valid email address/i)).toBeInTheDocument();
     });
 
-    const quickFillBtn = screen.getByText("Claims Reviewer").closest("button")!;
-    fireEvent.click(quickFillBtn);
-    expect(screen.getByLabelText(/email address/i)).toHaveValue("reviewer@claimscopilot.demo");
+    fireEvent.change(screen.getByLabelText(/email address/i), {
+      target: { value: "reviewer@claimscopilot.ai" },
+    });
+    fireEvent.change(screen.getByLabelText(/password/i), {
+      target: { value: "Claims@2026!" },
+    });
+    fireEvent.click(submitBtn);
+
+    await waitFor(() => {
+      expect(mockFetch).toHaveBeenCalledWith(
+        expect.stringMatching(/\/auth\/login$/),
+        expect.objectContaining({ method: "POST" })
+      );
+    });
   });
 
   it("redirects unauthenticated users to login", async () => {
@@ -66,11 +100,11 @@ describe("Claims Copilot Frontend Core Tests", () => {
         return new Response(
           JSON.stringify({
             id: "u-rev",
-            email: "reviewer@claimscopilot.demo",
+            email: "reviewer@claimscopilot.ai",
             full_name: "Dr. Aditi Rao",
             role: "reviewer",
             is_active: true,
-            is_demo: true,
+            is_seeded: true,
           }),
           { status: 200 }
         );
@@ -87,12 +121,12 @@ describe("Claims Copilot Frontend Core Tests", () => {
               status: "READY_FOR_REVIEW",
               claim_type: "CASHLESS_SURGICAL",
               patient_id: "p-1",
-              patient_name: "Ananya Sharma (Demo)",
+              patient_name: "Ananya Sharma",
               patient_member_masked: "****1001",
               hospital_id: "h-1",
               hospital_name: "Sankara Care Hospital",
               hospital_is_network: true,
-              insurer_name: "Meridian Synthetic",
+              insurer_name: "Meridian Health Insurance Ltd.",
               policy_number: "POL-SYNTH-2026-101",
               admission_date: "2026-11-10",
               discharge_date: "2026-11-13",
@@ -116,7 +150,7 @@ describe("Claims Copilot Frontend Core Tests", () => {
               updated_at: "2026-11-10T12:00:00Z",
               sla_target_at: "2026-11-11T10:00:00Z",
               scenario_tag: "01_COMPLETE_COVERED",
-              is_demo_seeded: true,
+              is_seeded: true,
             },
             documents: [],
             extracted_fields: [],

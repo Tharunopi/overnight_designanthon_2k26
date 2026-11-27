@@ -18,11 +18,11 @@ class Settings(BaseSettings):
 
     app_name: str = "Claims Copilot"
     app_env: str = "development"
-    debug: bool = True
+    debug: bool = False
     api_v1_prefix: str = "/api/v1"
 
     database_url: str = "sqlite:///./claims_copilot.db"
-    secret_key: str = "demo-only-change-before-production-secret-key-32bytes"
+    secret_key: str = "dev-only-change-before-production-secret-key-32bytes"
     access_token_expire_minutes: int = 480
     cors_origins: str = "http://localhost:5173,http://127.0.0.1:5173"
 
@@ -51,6 +51,25 @@ class Settings(BaseSettings):
     @property
     def max_upload_bytes(self) -> int:
         return self.max_upload_size_mb * 1024 * 1024
+
+    @property
+    def is_production(self) -> bool:
+        return self.app_env.strip().lower() == "production"
+
+    def validate_production_safety(self) -> None:
+        if not self.is_production:
+            return
+        if (
+            self.secret_key == "dev-only-change-before-production-secret-key-32bytes"
+            or len(self.secret_key.encode("utf-8")) < 32
+        ):
+            raise RuntimeError(
+                "SECRET_KEY must be overridden with at least 32 bytes of entropy when APP_ENV=production."
+            )
+        if self.debug:
+            raise RuntimeError("DEBUG must be false when APP_ENV=production.")
+        if "*" in self.cors_origin_list:
+            raise RuntimeError("Wildcard CORS origins are disallowed when APP_ENV=production.")
 
     @property
     def repo_root(self) -> Path:

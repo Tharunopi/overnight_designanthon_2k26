@@ -1,6 +1,6 @@
-=== SYNTHETIC DEMO DISCHARGE SUMMARY ===
+=== HOSPITAL DISCHARGE SUMMARY ===
 Claim Number: CLM-2026-1004
-Patient Name: Kabir Malhotra (Demo)
+Patient Name: Kabir Malhotra
 Policy Number: POL-SYNTH-2026-104
 Admission Date: 2026-11-16
 Discharge Date: 2026-11-17

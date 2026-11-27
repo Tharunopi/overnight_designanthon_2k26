@@ -1,6 +1,6 @@
-=== SYNTHETIC DEMO DISCHARGE SUMMARY ===
+=== HOSPITAL DISCHARGE SUMMARY ===
 Claim Number: CLM-2026-1007
-Patient Name: Neha Chatterjee (Demo)
+Patient Name: Neha Chatterjee
 Policy Number: POL-SYNTH-2026-107
 Admission Date: 2026-11-18
 Discharge Date: 2026-11-22

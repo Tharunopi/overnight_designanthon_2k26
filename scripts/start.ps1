@@ -3,7 +3,7 @@ $Root = Split-Path -Parent $PSScriptRoot
 $ApiDir = Join-Path $Root "apps\api"
 $WebDir = Join-Path $Root "apps\web"
 
-Write-Host "=== Claims Copilot Local Demo Startup ===" -ForegroundColor Cyan
+Write-Host "=== Claims Copilot Startup ===" -ForegroundColor Cyan
 
 # Ensure Node is on PATH if installed in default location
 if (Test-Path "C:\Program Files\nodejs") {

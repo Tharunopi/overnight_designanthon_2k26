@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import io
 import json
+import os
 from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 from typing import Any, Dict, List
@@ -159,7 +160,7 @@ def seed_database(db: Session, reset: bool = False) -> Dict[str, Any]:
         ("hospital", "Hospital TPA billing desk creating claims and responding to insurer queries"),
         ("reviewer", "Claims adjudicator reviewing AI findings, anomalies, and issuing decisions"),
         ("manager", "Operations lead monitoring queues, SLA aging, and workload assignment"),
-        ("admin", "System administrator managing policy rules, clinical guidelines, and demo accounts"),
+        ("admin", "System administrator managing policy rules, clinical guidelines, and user access"),
     ]
     role_map: Dict[str, Role] = {}
     for r_name, r_desc in roles_data:
@@ -170,29 +171,29 @@ def seed_database(db: Session, reset: bool = False) -> Dict[str, Any]:
 
     # 2. Insurer & Hospitals
     insurer = Insurer(
-        code="MERIDIAN-SYNTH",
-        name="Meridian Synthetic Health Insurance Ltd.",
-        support_email="demo-claims@meridian-synth.invalid",
+        code="MERIDIAN-HEALTH",
+        name="Meridian Health Insurance Ltd.",
+        support_email="claims@meridianhealth.invalid",
     )
     db.add(insurer)
 
     hosp_net_1 = Hospital(
         code="HOSP-BLR-01",
-        name="Sankara Care Multi-Specialty Hospital (Demo)",
+        name="Sankara Care Multi-Specialty Hospital",
         city="Bengaluru",
         is_network=True,
         rohini_id="ROH-SYNTH-101",
     )
     hosp_net_2 = Hospital(
         code="HOSP-MUM-02",
-        name="Apex Heart & Surgical Institute (Demo)",
+        name="Apex Heart & Surgical Institute",
         city="Mumbai",
         is_network=True,
         rohini_id="ROH-SYNTH-204",
     )
     hosp_non_net = Hospital(
         code="HOSP-DEL-99",
-        name="Civic Horizon Private Clinic (Non-Network Demo)",
+        name="Civic Horizon Private Clinic (Non-Network)",
         city="New Delhi",
         is_network=False,
         rohini_id="NON-NET-999",
@@ -200,19 +201,19 @@ def seed_database(db: Session, reset: bool = False) -> Dict[str, Any]:
     db.add_all([hosp_net_1, hosp_net_2, hosp_non_net])
     db.flush()
 
-    # 3. Patients (100% synthetic names & IDs)
+    # 3. Patients (reference member profiles)
     patients_spec = [
-        ("MEM-SYNTH-1001", "Ananya Sharma (Demo)", date(1990, 4, 12), "Female", "******4101", "en"),
-        ("MEM-SYNTH-1002", "Vikramaditya Nair (Demo)", date(1984, 8, 23), "Male", "******4102", "en"),
-        ("MEM-SYNTH-1003", "Meera Deshmukh (Demo)", date(1995, 1, 19), "Female", "******4103", "en"),
-        ("MEM-SYNTH-1004", "Kabir Malhotra (Demo)", date(1992, 11, 5), "Male", "******4104", "en"),
-        ("MEM-SYNTH-1005", "Priya Venkatesh (Demo)", date(1981, 6, 30), "Female", "******4105", "en"),
-        ("MEM-SYNTH-1006", "Siddharth Joshi (Demo)", date(1978, 3, 14), "Male", "******4106", "en"),
-        ("MEM-SYNTH-1007", "Neha Chatterjee (Demo)", date(1988, 9, 9), "Female", "******4107", "en"),
-        ("MEM-SYNTH-1008", "Rohan Kapadia (Demo)", date(1986, 12, 2), "Male", "******4108", "en"),
-        ("MEM-SYNTH-1009", "Kavita Krishnan (Demo)", date(1975, 5, 18), "Female", "******4109", "en"),
-        ("MEM-SYNTH-1010", "Arjun Menon (Demo)", date(1989, 7, 27), "Male", "******4110", "en"),
-        ("MEM-SYNTH-1011", "Divya Bansal (Demo)", date(1993, 2, 11), "Female", "******4111", "en"),
+        ("MEM-SYNTH-1001", "Ananya Sharma", date(1990, 4, 12), "Female", "******4101", "en"),
+        ("MEM-SYNTH-1002", "Vikramaditya Nair", date(1984, 8, 23), "Male", "******4102", "en"),
+        ("MEM-SYNTH-1003", "Meera Deshmukh", date(1995, 1, 19), "Female", "******4103", "en"),
+        ("MEM-SYNTH-1004", "Kabir Malhotra", date(1992, 11, 5), "Male", "******4104", "en"),
+        ("MEM-SYNTH-1005", "Priya Venkatesh", date(1981, 6, 30), "Female", "******4105", "en"),
+        ("MEM-SYNTH-1006", "Siddharth Joshi", date(1978, 3, 14), "Male", "******4106", "en"),
+        ("MEM-SYNTH-1007", "Neha Chatterjee", date(1988, 9, 9), "Female", "******4107", "en"),
+        ("MEM-SYNTH-1008", "Rohan Kapadia", date(1986, 12, 2), "Male", "******4108", "en"),
+        ("MEM-SYNTH-1009", "Kavita Krishnan", date(1975, 5, 18), "Female", "******4109", "en"),
+        ("MEM-SYNTH-1010", "Arjun Menon", date(1989, 7, 27), "Male", "******4110", "en"),
+        ("MEM-SYNTH-1011", "Divya Bansal", date(1993, 2, 11), "Female", "******4111", "en"),
     ]
     patients: List[Patient] = []
     for mid, name, dob, gender, phone, lang in patients_spec:
@@ -228,57 +229,58 @@ def seed_database(db: Session, reset: bool = False) -> Dict[str, Any]:
         patients.append(p)
     db.flush()
 
-    # 4. Demo Users (password for all demo users: DemoPass@2026)
-    pw_hash = hash_password("DemoPass@2026")
+    # 4. Initial Role Users
+    default_pw = os.getenv("SEED_DEFAULT_PASSWORD", "Claims@2026!")
+    pw_hash = hash_password(default_pw)
     u_patient = User(
-        email="patient@claimscopilot.demo",
-        full_name="Ananya Sharma (Demo Patient)",
+        email="patient@claimscopilot.ai",
+        full_name="Ananya Sharma",
         password_hash=pw_hash,
         role_id=role_map["patient"].id,
         role="patient",
         patient_id=patients[0].id,
-        is_demo=True,
+        is_seeded=True,
     )
     u_hospital = User(
-        email="hospital@claimscopilot.demo",
-        full_name="Sankara Hospital TPA Desk (Demo)",
+        email="hospital@claimscopilot.ai",
+        full_name="Sankara Care TPA Desk",
         password_hash=pw_hash,
         role_id=role_map["hospital"].id,
         role="hospital",
         hospital_id=hosp_net_1.id,
-        is_demo=True,
+        is_seeded=True,
     )
     u_reviewer = User(
-        email="reviewer@claimscopilot.demo",
-        full_name="Dr. Aditi Rao (Demo Reviewer)",
+        email="reviewer@claimscopilot.ai",
+        full_name="Dr. Aditi Rao",
         password_hash=pw_hash,
         role_id=role_map["reviewer"].id,
         role="reviewer",
-        is_demo=True,
+        is_seeded=True,
     )
     u_reviewer_2 = User(
-        email="senior.reviewer@claimscopilot.demo",
-        full_name="Rajeshwar Iyer (Senior Demo Reviewer)",
+        email="senior.reviewer@claimscopilot.ai",
+        full_name="Rajeshwar Iyer",
         password_hash=pw_hash,
         role_id=role_map["reviewer"].id,
         role="reviewer",
-        is_demo=True,
+        is_seeded=True,
     )
     u_manager = User(
-        email="manager@claimscopilot.demo",
-        full_name="Sneha Kulkarni (Demo Manager)",
+        email="manager@claimscopilot.ai",
+        full_name="Sneha Kulkarni",
         password_hash=pw_hash,
         role_id=role_map["manager"].id,
         role="manager",
-        is_demo=True,
+        is_seeded=True,
     )
     u_admin = User(
-        email="admin@claimscopilot.demo",
-        full_name="System Admin (Demo)",
+        email="admin@claimscopilot.ai",
+        full_name="System Administrator",
         password_hash=pw_hash,
         role_id=role_map["admin"].id,
         role="admin",
-        is_demo=True,
+        is_seeded=True,
     )
     db.add_all([u_patient, u_hospital, u_reviewer, u_reviewer_2, u_manager, u_admin])
     db.flush()
@@ -298,7 +300,7 @@ def seed_database(db: Session, reset: bool = False) -> Dict[str, Any]:
             )
         )
 
-    # 6. Synthetic Policy Template -> Create Policies for Demo Patients
+    # 6. Policy Template -> Create Policies for Enrolled Members
     policy_path = settings.data_dir / "policies" / "synthetic_policy.json"
     policy_tpl = json.loads(policy_path.read_text(encoding="utf-8"))["policy_template"]
 
@@ -397,7 +399,7 @@ def seed_database(db: Session, reset: bool = False) -> Dict[str, Any]:
     ) -> bytes:
         content = "\n".join(
             [
-                "=== SYNTHETIC DEMO HOSPITAL BILL (NO REAL PATIENT DATA) ===",
+                "=== HOSPITAL ITEMIZED BILL ===",
                 f"Claim Number: {claim_num}",
                 f"Invoice Number: {inv_num}",
                 f"Patient Name: {patient_name}",
@@ -435,7 +437,7 @@ def seed_database(db: Session, reset: bool = False) -> Dict[str, Any]:
     ) -> bytes:
         return "\n".join(
             [
-                "=== SYNTHETIC DEMO DISCHARGE SUMMARY ===",
+                "=== HOSPITAL DISCHARGE SUMMARY ===",
                 f"Claim Number: {claim_num}",
                 f"Patient Name: {patient_name}",
                 f"Policy Number: {policy_num}",
@@ -659,7 +661,7 @@ def seed_database(db: Session, reset: bool = False) -> Dict[str, Any]:
             "room": "Day Care",
             "claimed": "36000.00",
             "inv": "INV-SYNTH-1008",
-            "bill_patient_override": "Rohan Verma (Mismatch Demo)",
+            "bill_patient_override": "Rohan Verma",
             "lines": [
                 "LINE | 2026-11-19 | Surgery | Cataract Phaco + Foldable IOL | 1 | 32000.00 | 32000.00",
                 "LINE | 2026-11-19 | Pharmacy | Post-op Ophthalmic Drops | 1 | 4000.00 | 4000.00",
@@ -809,7 +811,7 @@ def seed_database(db: Session, reset: bool = False) -> Dict[str, Any]:
             stage_entered_at=submitted_at,
             sla_target_at=submitted_at + timedelta(hours=24),
             scenario_tag=sc["tag"],
-            is_demo_seeded=True,
+            is_seeded=True,
             created_by_id=u_hospital.id,
         )
         db.add(claim)
@@ -822,7 +824,7 @@ def seed_database(db: Session, reset: bool = False) -> Dict[str, Any]:
                 to_status="DRAFT",
                 changed_by_id=u_hospital.id,
                 owner_name=u_hospital.full_name,
-                reason=f"Synthetic demo packet {sc['tag']} created",
+                reason=f"Claim packet {sc['tag']} created",
             )
         )
 
@@ -856,7 +858,7 @@ def seed_database(db: Session, reset: bool = False) -> Dict[str, Any]:
         if sc.get("low_conf_scan"):
             scan_bytes = _create_synthetic_scan_png(
                 [
-                    "SYNTHETIC SCANNED HOSPITAL BILL (LOW CLARITY DEMO)",
+                    "SCANNED HOSPITAL BILL (LOW CLARITY)",
                     f"Claim: {sc['num']} | Patient: {sc['patient'].full_name}",
                     f"Procedure: {sc['proc']} | Claimed: INR {sc['claimed']}",
                     "[Signature blurred / unreadable]",
@@ -912,7 +914,7 @@ def seed_database(db: Session, reset: bool = False) -> Dict[str, Any]:
                 )
                 rx_png = _create_synthetic_scan_png(
                     [
-                        "Rx  SYNTHETIC HANDWRITTEN PRESCRIPTION (DEMO)",
+                        "Rx  HANDWRITTEN PRESCRIPTION",
                         f"Patient: {sc['patient'].full_name}",
                         f"Dx: {sc['diag']}",
                         "1. Tab. Cefuroxime 500mg  BD x 5 days",
@@ -935,14 +937,14 @@ def seed_database(db: Session, reset: bool = False) -> Dict[str, Any]:
                 )
             else:
                 rx_bytes = (
-                    f"SYNTHETIC DEMO PRESCRIPTION\nPatient Name: {sc['patient'].full_name}\n"
+                    f"PRESCRIPTION RECORD\nPatient Name: {sc['patient'].full_name}\n"
                     f"Diagnosis: {sc['diag']}\nAdvised: {sc['proc']}\nTreating Physician: {sc['physician']}\nSigned."
                 ).encode()
                 _attach_doc(db, claim, "PRESCRIPTION", f"{sc['num']}_prescription.txt", rx_bytes, u_hospital)
 
         if sc.get("include_diag"):
             diag_bytes = (
-                f"SYNTHETIC DEMO DIAGNOSTIC REPORT\nPatient Name: {sc['patient'].full_name}\n"
+                f"DIAGNOSTIC REPORT\nPatient Name: {sc['patient'].full_name}\n"
                 f"Findings consistent with {sc['diag']} ({sc['diag_code']}).\nRadiologist Signature: Verified"
             ).encode()
             _attach_doc(db, claim, "DIAGNOSTIC_REPORT", f"{sc['num']}_diagnostics.txt", diag_bytes, u_hospital)
@@ -950,7 +952,7 @@ def seed_database(db: Session, reset: bool = False) -> Dict[str, Any]:
         if sc.get("include_id"):
             id_bytes = json.dumps(
                 {
-                    "demo_notice": "SYNTHETIC IDENTITY DOCUMENT",
+                    "document_class": "MEMBER_IDENTITY_RECORD",
                     "patient_name": sc["patient"].full_name,
                     "patient_identifier": sc["patient"].member_id,
                     "policy_number": sc["policy"].policy_number,
@@ -971,7 +973,7 @@ def seed_database(db: Session, reset: bool = False) -> Dict[str, Any]:
         db.commit()
         run_claim_pipeline(db, claim.id, actor=u_hospital)
 
-        # Preserve realistic stage age for SLA/aging demo
+        # Preserve realistic stage age for SLA/aging metrics
         claim_ref = db.get(Claim, claim.id)
         if claim_ref:
             claim_ref.stage_entered_at = submitted_at

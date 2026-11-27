@@ -14,7 +14,8 @@ bearer_scheme = HTTPBearer(auto_error=False)
 
 
 def enforce_rate_limit(request: Request) -> None:
-    client_ip = request.client.host if request.client else "unknown"
+    forwarded_for = request.headers.get("X-Forwarded-For", "").split(",")[0].strip()
+    client_ip = forwarded_for or (request.client.host if request.client else "unknown")
     if not rate_limiter.allow(client_ip):
         raise HTTPException(
             status_code=status.HTTP_429_TOO_MANY_REQUESTS,

@@ -22,13 +22,16 @@ services:
       dockerfile: apps/api/Dockerfile
     container_name: claims-copilot-api
     environment:
-      APP_ENV: development
-      DATABASE_URL: postgresql+psycopg://claims:claims_dev_pass@db:5432/claims_copilot
-      SECRET_KEY: ${SECRET_KEY:-demo-only-change-before-production-secret-key-32bytes}
+      APP_ENV: ${APP_ENV:-production}
+      DEBUG: ${DEBUG:-false}
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-claims}:${POSTGRES_PASSWORD:-claims_dev_pass}@db:5432/${POSTGRES_DB:-claims_copilot}
+      SECRET_KEY: ${SECRET_KEY:?Set SECRET_KEY (32+ bytes) before running Docker Compose}
       AI_PROVIDER: ${AI_PROVIDER:-mock}
       OCR_PROVIDER: ${OCR_PROVIDER:-mock}
+      VISION_PROVIDER: ${VISION_PROVIDER:-mock}
+      VOICE_PROVIDER: ${VOICE_PROVIDER:-mock}
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
-      CORS_ORIGINS: http://localhost:5173,http://localhost:3000
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:5173}
       STORAGE_DIR: /app/storage/claims
     ports:
       - "8000:8000"

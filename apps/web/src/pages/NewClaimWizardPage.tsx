@@ -49,8 +49,8 @@ export const NewClaimWizardPage: React.FC = () => {
   } = useForm<ClaimFormValues>({
     resolver: zodResolver(claimSchema),
     defaultValues: {
-      patient_name: "Ananya Sharma (Demo)",
-      policy_number: "POL-SYNTH-2026-101",
+      patient_name: "",
+      policy_number: "",
       claim_type: "CASHLESS_SURGICAL",
       admission_date: "2026-11-22",
       discharge_date: "2026-11-25",
@@ -120,7 +120,7 @@ export const NewClaimWizardPage: React.FC = () => {
         </span>
         <h1 className="text-2xl font-extrabold tracking-tight text-slate-900">New Cashless Claim Wizard</h1>
         <p className="text-sm text-slate-500">
-          Submit a synthetic claim packet, upload supporting documents (PDF, PNG, JPG, TXT, JSON), and run automated AI extraction and deterministic policy checks.
+          Submit a cashless claim packet, upload supporting documents (PDF, PNG, JPG, TXT, JSON), and run automated AI extraction and deterministic policy checks.
         </p>
       </div>
 
@@ -135,7 +135,7 @@ export const NewClaimWizardPage: React.FC = () => {
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1">Select Existing Demo Patient (Optional)</label>
+              <label className="block text-xs font-bold text-slate-700 mb-1">Select Registered Member (Optional)</label>
               <select
                 onChange={(e) => {
                   if (!e.target.value) {

@@ -226,7 +226,7 @@ export const DashboardPage: React.FC = () => {
         <SpotlightCard interactive={false} className="overflow-hidden">
           <div className="px-5 py-4 border-b border-slate-200/60 flex items-center gap-2">
             <Bell className="h-4 w-4 text-teal-700" />
-            <h2 className="text-sm font-bold text-slate-900">Notifications (Mock Channels)</h2>
+            <h2 className="text-sm font-bold text-slate-900">Notifications &amp; Dispatch</h2>
           </div>
           <div className="divide-y divide-slate-200/50 max-h-[28rem] overflow-y-auto">
             {(notificationsQuery.data || []).length === 0 ? (

@@ -8,7 +8,7 @@ export interface AuthUser {
   hospital_id?: string | null;
   patient_id?: string | null;
   is_active: boolean;
-  is_demo: boolean;
+  is_seeded: boolean;
 }
 
 export interface ClaimSummary {
@@ -46,7 +46,7 @@ export interface ClaimSummary {
   updated_at: string;
   sla_target_at: string | null;
   scenario_tag: string | null;
-  is_demo_seeded: boolean;
+  is_seeded: boolean;
 }
 
 export interface ClaimDetail {

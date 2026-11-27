@@ -166,7 +166,7 @@ def extract_document_text(
             ocr_text, conf, has_sig = adapter.extract_text_from_image(file_bytes, filename)
             return sanitize_untrusted_text(ocr_text), max(1, len(reader.pages)), True, conf, has_sig
         except Exception:
-            # Fallback if a demo file uses .pdf extension with plain text payload
+            # Fallback if a sample file uses .pdf extension with plain text payload
             decoded = file_bytes.decode("utf-8", errors="ignore")
             if len(decoded.strip()) > 10 and decoded.isprintable():
                 has_sig = "signature: missing" not in decoded.lower()

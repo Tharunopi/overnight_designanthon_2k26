@@ -13,7 +13,7 @@ export const AdminPage: React.FC = () => {
   const [newEmail, setNewEmail] = useState("");
   const [newName, setNewName] = useState("");
   const [newRole, setNewRole] = useState("reviewer");
-  const [newPassword, setNewPassword] = useState("DemoPass@2026");
+  const [newPassword, setNewPassword] = useState("");
 
   const createUserMut = useMutation({
     mutationFn: () =>
@@ -29,9 +29,10 @@ export const AdminPage: React.FC = () => {
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["admin-users"] });
       setErrMsg(null);
-      setMsg(`Created demo user ${newEmail} (${newRole}).`);
+      setMsg(`Provisioned user ${newEmail} (${newRole}).`);
       setNewEmail("");
       setNewName("");
+      setNewPassword("");
     },
     onError: (err) => setErrMsg(err instanceof Error ? err.message : "Failed to create user"),
   });
@@ -70,7 +71,7 @@ export const AdminPage: React.FC = () => {
 
   const usersQuery = useQuery({
     queryKey: ["admin-users"],
-    queryFn: () => apiRequest<Array<{ id: string; email: string; full_name: string; role: string; is_demo: boolean }>>("/users"),
+    queryFn: () => apiRequest<Array<{ id: string; email: string; full_name: string; role: string; is_seeded: boolean }>>("/users"),
   });
 
   const toggleRuleMut = useMutation({
@@ -86,10 +87,10 @@ export const AdminPage: React.FC = () => {
   });
 
   const resetSeedMut = useMutation({
-    mutationFn: () => apiRequest("/demo/reset-seed", { method: "POST" }),
+    mutationFn: () => apiRequest("/admin/seed-reset", { method: "POST" }),
     onSuccess: () => {
       qc.invalidateQueries();
-      setMsg("Demo dataset reset and re-seeded with all 12 scenarios.");
+      setMsg("Reference dataset reset and re-initialized across all 12 claim scenarios.");
     },
   });
 
@@ -98,7 +99,7 @@ export const AdminPage: React.FC = () => {
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-extrabold tracking-tight text-slate-900">Administration &amp; Rule Configuration</h1>
-          <p className="text-sm text-slate-500">Manage deterministic policy rules, clinical length-of-stay guidelines, and demo environment state.</p>
+          <p className="text-sm text-slate-500">Manage deterministic policy rules, clinical length-of-stay guidelines, and user access control.</p>
         </div>
         {user?.role === "admin" && (
           <button
@@ -108,7 +109,7 @@ export const AdminPage: React.FC = () => {
             className="btn-luminous inline-flex items-center gap-2 px-4 py-2 text-xs"
           >
             <RefreshCw className={`h-3.5 w-3.5 ${resetSeedMut.isPending ? "animate-spin" : ""}`} />
-            Reset &amp; Re-seed Demo Data
+            Re-initialize Reference Data
           </button>
         )}
       </div>
@@ -187,10 +188,10 @@ export const AdminPage: React.FC = () => {
         </table>
       </SpotlightCard>
 
-      {/* Demo Users */}
+      {/* Users & Access Control */}
       <SpotlightCard interactive={false} className="overflow-x-auto">
         <div className="px-5 py-3.5 border-b border-slate-200/60 text-sm font-bold text-slate-900">
-          Demo Users (Demo-Only Credentials)
+          User Directory &amp; Access Provisioning
         </div>
         {user?.role === "admin" && (
           <form
@@ -213,7 +214,7 @@ export const AdminPage: React.FC = () => {
               required
               value={newEmail}
               onChange={(e) => setNewEmail(e.target.value)}
-              placeholder="email@claimscopilot.demo"
+              placeholder="user@claimscopilot.ai"
               className="glass-input px-2.5 py-1.5 text-xs"
             />
             <select
@@ -231,10 +232,10 @@ export const AdminPage: React.FC = () => {
             <input
               type="password"
               required
-              minLength={6}
+              minLength={8}
               value={newPassword}
               onChange={(e) => setNewPassword(e.target.value)}
-              placeholder="Demo password"
+              placeholder="Password (min 8 chars)"
               className="glass-input px-2.5 py-1.5 text-xs"
             />
             <button
@@ -242,7 +243,7 @@ export const AdminPage: React.FC = () => {
               disabled={createUserMut.isPending}
               className="btn-luminous px-3 py-1.5 text-xs disabled:opacity-50"
             >
-              {createUserMut.isPending ? "Creating..." : "Create Demo User"}
+              {createUserMut.isPending ? "Provisioning..." : "Provision User"}
             </button>
           </form>
         )}

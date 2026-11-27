@@ -44,7 +44,7 @@ def test_extraction_normalization_and_prompt_injection_guard():
                 "ocr_confidence": 0.96,
                 "extracted_text": (
                     "Claim Number: CLM-TEST-1\n"
-                    "Patient Name: Test Member (Demo)\n"
+                    "Patient Name: Test Member\n"
                     "Admission Date: 10/11/2026\n"
                     "Total Claimed Amount: INR 50,000.00\n"
                     "LINE | 2026-11-10 | Room Rent | Standard Room | 2 | 4000.00 | 8000.00\n"
@@ -53,7 +53,7 @@ def test_extraction_normalization_and_prompt_injection_guard():
         ]
     )
     assert payload.claim_number == "CLM-TEST-1"
-    assert payload.patient_name == "Test Member (Demo)"
+    assert payload.patient_name == "Test Member"
     assert payload.admission_date == "2026-11-10"
     assert payload.claimed_amount == Decimal("50000.00")
     assert len(payload.bill_lines) == 1

@@ -53,5 +53,5 @@ export interface ClaimSummary {
   submitted_at: string;
   updated_at: string;
   sla_target_at: string | null;
-  is_demo_seeded: boolean;
+  is_seeded: boolean;
 }

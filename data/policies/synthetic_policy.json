@@ -1,9 +1,9 @@
 {
   "policy_template": {
     "policy_code": "SYNTH-HEALTH-GOLD-2026",
-    "plan_name": "Arogya Shield Gold Cashless Health Plan (SYNTHETIC DEMO POLICY)",
-    "insurer_name": "Meridian Synthetic Health Insurance Ltd.",
-    "document_title": "Meridian Synthetic Policy Wordings 2026 (Demo Only)",
+    "plan_name": "Arogya Shield Gold Cashless Health Plan",
+    "insurer_name": "Meridian Health Insurance Ltd.",
+    "document_title": "Meridian Health Policy Wordings 2026",
     "sum_insured_default": "500000.00",
     "clauses": [
       {

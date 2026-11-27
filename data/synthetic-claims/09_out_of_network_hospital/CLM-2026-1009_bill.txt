@@ -1,10 +1,10 @@
-=== SYNTHETIC DEMO HOSPITAL BILL (NO REAL PATIENT DATA) ===
+=== HOSPITAL ITEMIZED BILL ===
 Claim Number: CLM-2026-1009
 Invoice Number: INV-SYNTH-1009
-Patient Name: Kavita Krishnan (Demo)
+Patient Name: Kavita Krishnan
 Member ID: MEM-SYNTH-1009
 Policy Number: POL-SYNTH-2026-109
-Hospital Name: Civic Horizon Private Clinic (Non-Network Demo)
+Hospital Name: Civic Horizon Private Clinic (Non-Network)
 Network Status: Non-Network
 Admission Date: 2026-11-19
 Discharge Date: 2026-11-21

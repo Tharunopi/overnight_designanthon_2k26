@@ -1,28 +1,48 @@
 from __future__ import annotations
 
+import pytest
 from fastapi.testclient import TestClient
+
+from app.core.config import Settings
 
 
 def _login(client: TestClient, email: str) -> str:
-    resp = client.post("/api/v1/auth/login", json={"email": email, "password": "DemoPass@2026"})
+    resp = client.post("/api/v1/auth/login", json={"email": email, "password": "Claims@2026!"})
     assert resp.status_code == 200, resp.text
     return resp.json()["access_token"]
 
 
 def test_health_and_seeded_12_scenarios(client: TestClient):
-    assert client.get("/health").status_code == 200
+    h = client.get("/health")
+    assert h.status_code == 200
+    assert h.headers.get("x-content-type-options") == "nosniff"
+    assert h.headers.get("x-frame-options") == "DENY"
     assert client.get("/ready").status_code == 200
 
-    token = _login(client, "reviewer@claimscopilot.demo")
+    token = _login(client, "reviewer@claimscopilot.ai")
     resp = client.get("/api/v1/claims?page_size=20", headers={"Authorization": f"Bearer {token}"})
     assert resp.status_code == 200
+    assert resp.headers.get("cache-control") == "no-store"
     data = resp.json()
     assert data["total"] >= 12
 
 
+def test_production_config_safety_guards(client: TestClient):
+    with pytest.raises(RuntimeError, match="SECRET_KEY"):
+        Settings(app_env="production").validate_production_safety()
+
+    safe = Settings(
+        app_env="production",
+        debug=False,
+        secret_key="prod-secret-key-with-more-than-32-bytes-entropy-here",
+        cors_origins="https://claims.example.com",
+    )
+    safe.validate_production_safety()
+
+
 def test_rbac_authorization_boundaries(client: TestClient):
-    patient_token = _login(client, "patient@claimscopilot.demo")
-    hospital_token = _login(client, "hospital@claimscopilot.demo")
+    patient_token = _login(client, "patient@claimscopilot.ai")
+    hospital_token = _login(client, "hospital@claimscopilot.ai")
 
     # Patient only sees their own claims
     p_claims = client.get("/api/v1/claims", headers={"Authorization": f"Bearer {patient_token}"}).json()["items"]
@@ -31,7 +51,7 @@ def test_rbac_authorization_boundaries(client: TestClient):
 
     # Patient cannot access global audit trail, other patient's policy clauses, or reviewer actions
     assert client.get("/api/v1/audit-events", headers={"Authorization": f"Bearer {patient_token}"}).status_code == 403
-    reviewer_token = _login(client, "reviewer@claimscopilot.demo")
+    reviewer_token = _login(client, "reviewer@claimscopilot.ai")
     all_policies = client.get("/api/v1/policies", headers={"Authorization": f"Bearer {reviewer_token}"}).json()
     other_policy = next(p for p in all_policies if p["policy_number"] == "POL-SYNTH-2026-102")
     assert (
@@ -60,16 +80,16 @@ def test_rbac_authorization_boundaries(client: TestClient):
 
 
 def test_end_to_end_claim_lifecycle_and_audit(client: TestClient):
-    hospital_token = _login(client, "hospital@claimscopilot.demo")
-    reviewer_token = _login(client, "reviewer@claimscopilot.demo")
-    patient_token = _login(client, "patient@claimscopilot.demo")
+    hospital_token = _login(client, "hospital@claimscopilot.ai")
+    reviewer_token = _login(client, "reviewer@claimscopilot.ai")
+    patient_token = _login(client, "patient@claimscopilot.ai")
 
     # 1. Hospital creates a new claim (missing discharge summary initially)
     create_resp = client.post(
         "/api/v1/claims",
         headers={"Authorization": f"Bearer {hospital_token}"},
         json={
-            "patient_name": "Ananya Sharma (Demo)",
+            "patient_name": "Ananya Sharma",
             "policy_number": "POL-SYNTH-2026-101",
             "admission_date": "2026-11-21",
             "discharge_date": "2026-11-23",
@@ -85,7 +105,7 @@ def test_end_to_end_claim_lifecycle_and_audit(client: TestClient):
     # 2. Upload hospital bill with a duplicate line to verify anomaly detection
     bill_text = (
         b"Claim Number: NEW-E2E-1\n"
-        b"Patient Name: Ananya Sharma (Demo)\n"
+        b"Patient Name: Ananya Sharma\n"
         b"Policy Number: POL-SYNTH-2026-101\n"
         b"Admission Date: 2026-11-21\n"
         b"Discharge Date: 2026-11-23\n"
@@ -126,7 +146,7 @@ def test_end_to_end_claim_lifecycle_and_audit(client: TestClient):
     corr_resp = client.patch(
         f"/api/v1/claims/{claim_id}/extracted-fields/{field_id}",
         headers={"Authorization": f"Bearer {reviewer_token}"},
-        json={"normalized_value": "Verified Demo Value", "reason": "Verified against bill"},
+        json={"normalized_value": "Verified Field Value", "reason": "Verified against bill"},
     )
     assert corr_resp.status_code == 200
     assert corr_resp.json()["manually_corrected"] is True

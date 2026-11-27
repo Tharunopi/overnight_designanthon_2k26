@@ -23,6 +23,7 @@ settings = get_settings()
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
+    settings.validate_production_safety()
     Base.metadata.create_all(bind=engine)
     yield
 
@@ -34,8 +35,9 @@ app = FastAPI(
         "Decision-support API for cashless health-insurance claim intake, extraction, "
         "deterministic policy rule evaluation, billing anomaly audit, and human review."
     ),
-    openapi_url=f"{settings.api_v1_prefix}/openapi.json",
-    docs_url="/docs",
+    openapi_url=None if settings.is_production else f"{settings.api_v1_prefix}/openapi.json",
+    docs_url=None if settings.is_production else "/docs",
+    redoc_url=None,
     lifespan=lifespan,
 )
 
@@ -43,8 +45,9 @@ app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.cors_origin_list,
     allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+    allow_headers=["Authorization", "Content-Type", "X-Correlation-ID"],
+    expose_headers=["X-Correlation-ID"],
 )
 
 
@@ -57,6 +60,12 @@ async def correlation_and_timing_middleware(request: Request, call_next):
         response = await call_next(request)
         duration_ms = round((time.perf_counter() - started) * 1000, 1)
         response.headers["X-Correlation-ID"] = corr_id
+        response.headers["X-Content-Type-Options"] = "nosniff"
+        response.headers["X-Frame-Options"] = "DENY"
+        response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
+        response.headers["Permissions-Policy"] = "camera=(), geolocation=()"
+        if request.url.path.startswith(settings.api_v1_prefix):
+            response.headers["Cache-Control"] = "no-store"
         logger.info(
             "HTTP request completed",
             extra={
@@ -77,7 +86,10 @@ async def correlation_and_timing_middleware(request: Request, call_next):
         return JSONResponse(
             status_code=500,
             content={"detail": "Internal server error", "correlation_id": corr_id},
-            headers={"X-Correlation-ID": corr_id},
+            headers={
+                "X-Correlation-ID": corr_id,
+                "X-Content-Type-Options": "nosniff",
+            },
         )
     finally:
         correlation_id_ctx.reset(token)
@@ -88,17 +100,23 @@ def health() -> dict:
     return {
         "status": "healthy",
         "app": settings.app_name,
+        "environment": settings.app_env,
         "ai_provider": settings.ai_provider,
         "ocr_provider": settings.ocr_provider,
     }
 
 
 @app.get("/ready", tags=["Observability"])
-def ready() -> dict:
+def ready():
     db = SessionLocal()
     try:
         db.execute(text("SELECT 1"))
         return {"status": "ready", "database": "connected"}
+    except Exception:
+        return JSONResponse(
+            status_code=503,
+            content={"status": "unhealthy", "database": "unavailable"},
+        )
     finally:
         db.close()
 

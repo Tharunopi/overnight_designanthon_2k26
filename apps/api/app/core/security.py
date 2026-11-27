@@ -5,6 +5,7 @@ import hashlib
 import hmac
 import json
 import secrets
+import threading
 import time
 from collections import defaultdict, deque
 from typing import Any, Deque, Dict, Optional
@@ -89,22 +90,30 @@ def mask_sensitive_identifier(value: Optional[str], visible_tail: int = 4) -> Op
 
 
 class InMemoryRateLimiter:
-    """Simple sliding-window rate limiter abstraction for demo protection."""
+    """Thread-safe sliding-window rate limiter with stale-key pruning."""
 
     def __init__(self, max_per_minute: int = 240) -> None:
         self.max_per_minute = max_per_minute
         self._hits: Dict[str, Deque[float]] = defaultdict(deque)
+        self._lock = threading.Lock()
 
     def allow(self, key: str) -> bool:
         now = time.time()
         window_start = now - 60.0
-        bucket = self._hits[key]
-        while bucket and bucket[0] < window_start:
-            bucket.popleft()
-        if len(bucket) >= self.max_per_minute:
-            return False
-        bucket.append(now)
-        return True
+        with self._lock:
+            bucket = self._hits[key]
+            while bucket and bucket[0] < window_start:
+                bucket.popleft()
+            if len(bucket) >= self.max_per_minute:
+                return False
+            bucket.append(now)
+            if len(self._hits) > 2048:
+                stale_keys = [
+                    k for k, dq in self._hits.items() if not dq or dq[-1] < window_start
+                ]
+                for stale_key in stale_keys:
+                    del self._hits[stale_key]
+            return True
 
 
 rate_limiter = InMemoryRateLimiter(get_settings().rate_limit_requests_per_minute)

@@ -8,7 +8,7 @@ from __future__ import annotations
 from pathlib import Path
 
 
-def test_repository_demo_assets_exist():
+def test_repository_assets_exist():
     root = Path(__file__).resolve().parents[1]
     assert (root / "data" / "policies" / "synthetic_policy.json").exists()
     assert (root / "data" / "guidelines" / "clinical_guidelines.json").exists()

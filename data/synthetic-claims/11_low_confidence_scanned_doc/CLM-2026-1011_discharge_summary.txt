@@ -1,6 +1,6 @@
-=== SYNTHETIC DEMO DISCHARGE SUMMARY ===
+=== HOSPITAL DISCHARGE SUMMARY ===
 Claim Number: CLM-2026-1011
-Patient Name: Arjun Menon (Demo)
+Patient Name: Arjun Menon
 Policy Number: POL-SYNTH-2026-110
 Admission Date: 2026-11-20
 Discharge Date: 2026-11-22

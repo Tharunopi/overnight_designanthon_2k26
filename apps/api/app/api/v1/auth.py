@@ -52,7 +52,7 @@ def login(payload: LoginRequest, db: Session = Depends(get_db)) -> TokenResponse
             hospital_id=user.hospital_id,
             patient_id=user.patient_id,
             is_active=user.is_active,
-            is_demo=user.is_demo,
+            is_seeded=user.is_seeded,
         ),
     )
 
@@ -67,22 +67,8 @@ def get_me(current_user: User = Depends(get_current_user)) -> UserSummary:
         hospital_id=current_user.hospital_id,
         patient_id=current_user.patient_id,
         is_active=current_user.is_active,
-        is_demo=current_user.is_demo,
+        is_seeded=current_user.is_seeded,
     )
-
-
-@router.get("/auth/demo-accounts")
-def list_demo_accounts(db: Session = Depends(get_db)) -> List[dict]:
-    users = db.query(User).filter(User.is_demo.is_(True)).order_by(User.role.asc()).all()
-    return [
-        {
-            "email": u.email,
-            "full_name": u.full_name,
-            "role": u.role,
-            "demo_password_hint": "DemoPass@2026 (demo-only)",
-        }
-        for u in users
-    ]
 
 
 @router.get("/users", response_model=List[UserSummary])
@@ -100,7 +86,7 @@ def list_users(
             hospital_id=u.hospital_id,
             patient_id=u.patient_id,
             is_active=u.is_active,
-            is_demo=u.is_demo,
+            is_seeded=u.is_seeded,
         )
         for u in users
     ]
@@ -126,7 +112,7 @@ def create_user(
         role=role_obj.name,
         hospital_id=payload.hospital_id,
         patient_id=payload.patient_id,
-        is_demo=True,
+        is_seeded=False,
     )
     db.add(user)
     record_audit_event(
@@ -148,7 +134,7 @@ def create_user(
         hospital_id=user.hospital_id,
         patient_id=user.patient_id,
         is_active=user.is_active,
-        is_demo=user.is_demo,
+        is_seeded=user.is_seeded,
     )
 
 

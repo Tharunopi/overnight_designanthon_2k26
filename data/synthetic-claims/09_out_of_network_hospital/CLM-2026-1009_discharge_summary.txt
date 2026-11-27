@@ -1,6 +1,6 @@
-=== SYNTHETIC DEMO DISCHARGE SUMMARY ===
+=== HOSPITAL DISCHARGE SUMMARY ===
 Claim Number: CLM-2026-1009
-Patient Name: Kavita Krishnan (Demo)
+Patient Name: Kavita Krishnan
 Policy Number: POL-SYNTH-2026-109
 Admission Date: 2026-11-19
 Discharge Date: 2026-11-21

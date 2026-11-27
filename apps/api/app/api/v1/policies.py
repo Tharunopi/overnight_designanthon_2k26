@@ -220,8 +220,8 @@ def list_notifications(
     ]
 
 
-@router.post("/demo/reset-seed")
-def reset_and_seed_demo(
+@router.post("/admin/seed-reset")
+def reset_and_seed_data(
     current_user: User = Depends(require_roles(["admin"])),
     db: Session = Depends(get_db),
 ) -> dict:
@@ -229,9 +229,9 @@ def reset_and_seed_demo(
     if settings.app_env.lower() != "development":
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
-            detail="Demo reset endpoint is restricted to development mode.",
+            detail="Seed reset endpoint is restricted to development mode.",
         )
     from app.seed import seed_database
 
     summary = seed_database(db, reset=True)
-    return {"status": "ok", "message": "Demo dataset reset and re-seeded.", "summary": summary}
+    return {"status": "ok", "message": "Reference dataset reset and re-initialized.", "summary": summary}

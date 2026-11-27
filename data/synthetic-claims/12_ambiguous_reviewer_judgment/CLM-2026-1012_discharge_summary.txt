@@ -1,6 +1,6 @@
-=== SYNTHETIC DEMO DISCHARGE SUMMARY ===
+=== HOSPITAL DISCHARGE SUMMARY ===
 Claim Number: CLM-2026-1012
-Patient Name: Divya Bansal (Demo)
+Patient Name: Divya Bansal
 Policy Number: POL-SYNTH-2026-111
 Admission Date: 2026-11-14
 Discharge Date: 2026-11-20

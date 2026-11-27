@@ -1,10 +1,10 @@
-=== SYNTHETIC DEMO HOSPITAL BILL (NO REAL PATIENT DATA) ===
+=== HOSPITAL ITEMIZED BILL ===
 Claim Number: CLM-2026-1003
 Invoice Number: INV-SYNTH-1003
-Patient Name: Meera Deshmukh (Demo)
+Patient Name: Meera Deshmukh
 Member ID: MEM-SYNTH-1003
 Policy Number: POL-SYNTH-2026-103
-Hospital Name: Sankara Care Multi-Specialty Hospital (Demo)
+Hospital Name: Sankara Care Multi-Specialty Hospital
 Network Status: Network
 Admission Date: 2026-11-12
 Discharge Date: 2026-11-15

@@ -1,10 +1,10 @@
-=== SYNTHETIC DEMO HOSPITAL BILL (NO REAL PATIENT DATA) ===
+=== HOSPITAL ITEMIZED BILL ===
 Claim Number: CLM-2026-1010
 Invoice Number: INV-SYNTH-1010
-Patient Name: Ananya Sharma (Demo)
+Patient Name: Ananya Sharma
 Member ID: MEM-SYNTH-1001
 Policy Number: POL-SYNTH-2026-101
-Hospital Name: Sankara Care Multi-Specialty Hospital (Demo)
+Hospital Name: Sankara Care Multi-Specialty Hospital
 Network Status: Network
 Admission Date: 2026-11-10
 Discharge Date: 2026-11-13

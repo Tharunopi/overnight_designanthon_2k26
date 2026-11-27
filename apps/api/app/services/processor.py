@@ -53,7 +53,7 @@ logger = get_logger(__name__)
 
 
 class JobRunner(Protocol):
-    """Replaceable job execution interface (in-process for demo, queue-ready)."""
+    """Replaceable job execution interface (in-process default, queue-ready)."""
 
     def enqueue_claim_processing(self, db: Session, claim_id: str, actor: Optional[User]) -> Dict[str, Any]:
         ...

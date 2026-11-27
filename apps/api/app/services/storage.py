@@ -21,7 +21,7 @@ class StorageBackend(Protocol):
 
 
 class LocalStorageBackend:
-    """Local filesystem storage behind an abstraction for demo portability."""
+    """Local filesystem storage behind an S3/GCS-ready backend abstraction."""
 
     def __init__(self, base_dir: str | None = None) -> None:
         settings = get_settings()

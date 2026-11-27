@@ -1,6 +1,6 @@
-=== SYNTHETIC DEMO DISCHARGE SUMMARY ===
+=== HOSPITAL DISCHARGE SUMMARY ===
 Claim Number: CLM-2026-1001
-Patient Name: Ananya Sharma (Demo)
+Patient Name: Ananya Sharma
 Policy Number: POL-SYNTH-2026-101
 Admission Date: 2026-11-10
 Discharge Date: 2026-11-13

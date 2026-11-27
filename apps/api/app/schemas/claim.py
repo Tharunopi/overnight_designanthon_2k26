@@ -20,7 +20,7 @@ class UserSummary(BaseModel):
     hospital_id: Optional[str] = None
     patient_id: Optional[str] = None
     is_active: bool = True
-    is_demo: bool = True
+    is_seeded: bool = False
 
 
 class TokenResponse(BaseModel):
@@ -87,7 +87,7 @@ class PolicyRuleUpdateRequest(BaseModel):
 class CreateUserRequest(BaseModel):
     email: str
     full_name: str
-    password: str = Field(min_length=6)
+    password: str = Field(min_length=8)
     role: str
     hospital_id: Optional[str] = None
     patient_id: Optional[str] = None
@@ -304,4 +304,4 @@ class ClaimSummaryOut(BaseModel):
     updated_at: datetime
     sla_target_at: Optional[datetime]
     scenario_tag: Optional[str]
-    is_demo_seeded: bool
+    is_seeded: bool

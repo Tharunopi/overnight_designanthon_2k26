@@ -1,6 +1,6 @@
-=== SYNTHETIC DEMO DISCHARGE SUMMARY ===
+=== HOSPITAL DISCHARGE SUMMARY ===
 Claim Number: CLM-2026-1008
-Patient Name: Rohan Kapadia (Demo)
+Patient Name: Rohan Kapadia
 Policy Number: POL-SYNTH-2026-108
 Admission Date: 2026-11-19
 Discharge Date: 2026-11-20

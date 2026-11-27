@@ -1,10 +1,10 @@
-=== SYNTHETIC DEMO HOSPITAL BILL (NO REAL PATIENT DATA) ===
+=== HOSPITAL ITEMIZED BILL ===
 Claim Number: CLM-2026-1002
 Invoice Number: INV-SYNTH-1002
-Patient Name: Vikramaditya Nair (Demo)
+Patient Name: Vikramaditya Nair
 Member ID: MEM-SYNTH-1002
 Policy Number: POL-SYNTH-2026-102
-Hospital Name: Sankara Care Multi-Specialty Hospital (Demo)
+Hospital Name: Sankara Care Multi-Specialty Hospital
 Network Status: Network
 Admission Date: 2026-11-14
 Discharge Date: 2026-11-16

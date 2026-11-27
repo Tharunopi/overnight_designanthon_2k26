@@ -43,7 +43,7 @@ class User(Base):
     hospital_id: Mapped[Optional[str]] = mapped_column(ForeignKey("hospitals.id"), nullable=True)
     patient_id: Mapped[Optional[str]] = mapped_column(ForeignKey("patients.id"), nullable=True)
     is_active: Mapped[bool] = mapped_column(Boolean, default=True)
-    is_demo: Mapped[bool] = mapped_column(Boolean, default=True)
+    is_seeded: Mapped[bool] = mapped_column(Boolean, default=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
 
     role_rel: Mapped[Role] = relationship("Role", back_populates="users")
@@ -67,7 +67,7 @@ class Hospital(Base):
     name: Mapped[str] = mapped_column(String(180), nullable=False)
     city: Mapped[str] = mapped_column(String(100), default="Bengaluru")
     is_network: Mapped[bool] = mapped_column(Boolean, default=True)
-    rohini_id: Mapped[str] = mapped_column(String(50), default="ROH-DEMO-001")
+    rohini_id: Mapped[str] = mapped_column(String(50), default="ROH-REG-001")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
 
 
@@ -185,7 +185,7 @@ class Claim(Base):
     sla_target_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
 
     scenario_tag: Mapped[Optional[str]] = mapped_column(String(80), nullable=True)
-    is_demo_seeded: Mapped[bool] = mapped_column(Boolean, default=False)
+    is_seeded: Mapped[bool] = mapped_column(Boolean, default=False)
     created_by_id: Mapped[Optional[str]] = mapped_column(ForeignKey("users.id"), nullable=True)
 
     patient: Mapped[Patient] = relationship("Patient")
@@ -442,7 +442,7 @@ class Notification(Base):
     claim_id: Mapped[Optional[str]] = mapped_column(ForeignKey("claims.id"), nullable=True, index=True)
     recipient_role: Mapped[str] = mapped_column(String(40), nullable=False)
     recipient_user_id: Mapped[Optional[str]] = mapped_column(ForeignKey("users.id"), nullable=True)
-    channel: Mapped[str] = mapped_column(String(30), default="IN_APP")  # IN_APP, MOCK_EMAIL, MOCK_SMS
+    channel: Mapped[str] = mapped_column(String(30), default="IN_APP")  # IN_APP, EMAIL, SMS
     subject: Mapped[str] = mapped_column(String(200), nullable=False)
     message: Mapped[str] = mapped_column(Text, nullable=False)
     is_read: Mapped[bool] = mapped_column(Boolean, default=False)
