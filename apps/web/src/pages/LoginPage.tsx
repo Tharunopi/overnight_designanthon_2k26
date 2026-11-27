@@ -11,10 +11,12 @@ import {
   FileSearch,
   Lock,
   Mail,
+  Server,
   ShieldCheck,
   Volume2,
 } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
+import { getApiBaseUrl, setApiBaseUrl } from "../api/client";
 
 const loginSchema = z.object({
   email: z.string().email("Enter a valid email address"),
@@ -54,6 +56,9 @@ export const LoginPage: React.FC = () => {
   const { login } = useAuth();
   const navigate = useNavigate();
   const [serverError, setServerError] = useState<string | null>(null);
+  const [showApiConfig, setShowApiConfig] = useState(false);
+  const [apiUrlInput, setApiUrlInput] = useState(() => getApiBaseUrl());
+  const [apiSavedMsg, setApiSavedMsg] = useState<string | null>(null);
 
   const {
     register,
@@ -204,9 +209,51 @@ export const LoginPage: React.FC = () => {
             </button>
           </form>
 
-          <p className="mt-6 text-[11px] text-slate-400 leading-relaxed">
-            Protected by PBKDF2-SHA256 credential hashing, signed bearer tokens, and immutable session audit logging.
-          </p>
+          <div className="mt-6 pt-4 border-t border-slate-200/70 space-y-2.5">
+            <div className="flex items-center justify-between gap-2 text-[11px] text-slate-400">
+              <span>PBKDF2-SHA256 &amp; signed JWT authentication</span>
+              <button
+                type="button"
+                onClick={() => {
+                  setShowApiConfig((v) => !v);
+                  setApiSavedMsg(null);
+                }}
+                className="inline-flex items-center gap-1 font-semibold text-teal-700 hover:text-teal-800"
+              >
+                <Server className="h-3 w-3" />
+                <span>API Endpoint</span>
+              </button>
+            </div>
+
+            {showApiConfig && (
+              <div className="rounded-xl border border-slate-200 bg-slate-50/90 p-3 space-y-2">
+                <label htmlFor="api-base-url" className="block text-[10px] font-bold uppercase tracking-wider text-slate-600">
+                  Backend API Base URL
+                </label>
+                <div className="flex gap-1.5">
+                  <input
+                    id="api-base-url"
+                    type="url"
+                    value={apiUrlInput}
+                    onChange={(e) => setApiUrlInput(e.target.value)}
+                    placeholder="https://api.example.com/api/v1"
+                    className="flex-1 glass-input px-2.5 py-1.5 text-xs font-mono"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setApiBaseUrl(apiUrlInput);
+                      setApiSavedMsg("Saved API endpoint.");
+                    }}
+                    className="btn-glass px-2.5 py-1.5 text-xs"
+                  >
+                    Save
+                  </button>
+                </div>
+                {apiSavedMsg && <p className="text-[11px] font-medium text-emerald-700">{apiSavedMsg}</p>}
+              </div>
+            )}
+          </div>
         </div>
       </div>
     </div>

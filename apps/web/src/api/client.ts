@@ -227,11 +227,26 @@ export interface ClaimDetail {
   }>;
 }
 
-const API_BASE =
+const DEFAULT_API_BASE =
   (import.meta as unknown as { env?: Record<string, string> }).env?.VITE_API_BASE_URL ||
   "http://localhost:8000/api/v1";
 
 const TOKEN_KEY = "claims_copilot_token";
+const API_BASE_KEY = "claims_copilot_api_base";
+
+export function getApiBaseUrl(): string {
+  const override = localStorage.getItem(API_BASE_KEY)?.trim();
+  return override || DEFAULT_API_BASE;
+}
+
+export function setApiBaseUrl(url: string | null): void {
+  const clean = url?.trim().replace(/\/+$/, "");
+  if (clean) {
+    localStorage.setItem(API_BASE_KEY, clean);
+  } else {
+    localStorage.removeItem(API_BASE_KEY);
+  }
+}
 
 export function getStoredToken(): string | null {
   return localStorage.getItem(TOKEN_KEY);
@@ -255,7 +270,7 @@ export async function apiRequest<T>(path: string, init: RequestInit = {}): Promi
     headers.set("Content-Type", "application/json");
   }
 
-  const res = await fetch(`${API_BASE}${path}`, { ...init, headers });
+  const res = await fetch(`${getApiBaseUrl()}${path}`, { ...init, headers });
   if (!res.ok) {
     let detail = `Request failed (${res.status})`;
     try {
@@ -286,7 +301,7 @@ export async function fetchAuthorizedFileUrl(path: string): Promise<string> {
   const token = getStoredToken();
   const headers = new Headers();
   if (token) headers.set("Authorization", `Bearer ${token}`);
-  const res = await fetch(`${API_BASE}${path}`, { headers });
+  const res = await fetch(`${getApiBaseUrl()}${path}`, { headers });
   if (!res.ok) throw new Error("Failed to load document preview");
   const blob = await res.blob();
   return URL.createObjectURL(blob);

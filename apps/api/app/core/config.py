@@ -24,7 +24,7 @@ class Settings(BaseSettings):
     database_url: str = "sqlite:///./claims_copilot.db"
     secret_key: str = "dev-only-change-before-production-secret-key-32bytes"
     access_token_expire_minutes: int = 480
-    cors_origins: str = "http://localhost:5173,http://127.0.0.1:5173"
+    cors_origins: str = "http://localhost:5173,http://127.0.0.1:5173,https://tharunopi.github.io"
 
     storage_dir: str = "./storage/claims"
     max_upload_size_mb: int = 10
