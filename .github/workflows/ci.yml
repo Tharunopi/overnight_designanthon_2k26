@@ -28,7 +28,7 @@ jobs:
         run: |
           ruff check app tests
           mypy app
-          pytest tests ../../tests -v
+          python -m pytest tests ../../tests -v
 
   web-checks:
     runs-on: ubuntu-latest
