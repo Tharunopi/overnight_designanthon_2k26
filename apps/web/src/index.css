@@ -2,6 +2,85 @@
 @tailwind components;
 @tailwind utilities;
 
-body {
-  font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+@layer base {
+  body {
+    font-family: "Plus Jakarta Sans", Inter, system-ui, -apple-system, sans-serif;
+    background-image:
+      radial-gradient(at 8% 10%, rgba(20, 184, 166, 0.14) 0px, transparent 42%),
+      radial-gradient(at 92% 14%, rgba(37, 99, 235, 0.12) 0px, transparent 40%),
+      radial-gradient(at 78% 88%, rgba(14, 165, 233, 0.1) 0px, transparent 44%),
+      radial-gradient(at 15% 85%, rgba(16, 185, 129, 0.09) 0px, transparent 40%);
+    background-attachment: fixed;
+  }
+}
+
+@layer components {
+  .glass-panel {
+    @apply bg-white/75 backdrop-blur-xl border border-white/80 shadow-glass rounded-2xl;
+  }
+
+  .glass-card-interactive {
+    @apply relative overflow-hidden bg-white/75 backdrop-blur-xl border border-white/80 shadow-glass rounded-2xl transition-all duration-300 ease-out;
+  }
+
+  .glass-card-interactive:hover {
+    @apply -translate-y-0.5 bg-white/90 border-teal-500/30 shadow-glass-hover;
+  }
+
+  .glass-dark {
+    @apply bg-slate-900/90 backdrop-blur-2xl border border-white/15 shadow-[0_24px_60px_-15px_rgba(2,6,23,0.55)];
+  }
+
+  .glass-input {
+    @apply bg-white/80 backdrop-blur-md border border-slate-200/90 rounded-xl transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-teal-500/30 focus:border-teal-600 focus:bg-white;
+  }
+
+  .btn-luminous {
+    @apply relative overflow-hidden bg-gradient-to-r from-teal-700 via-teal-600 to-cyan-700 text-white font-semibold rounded-xl shadow-[0_10px_24px_-8px_rgba(13,148,136,0.55)] transition-all duration-300 hover:shadow-[0_16px_30px_-8px_rgba(13,148,136,0.7)] hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.985];
+  }
+
+  .btn-luminous::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(110deg, transparent 25%, rgba(255, 255, 255, 0.28) 50%, transparent 75%);
+    transform: translateX(-120%);
+    transition: transform 0.65s ease;
+  }
+
+  .btn-luminous:hover::after {
+    transform: translateX(120%);
+  }
+
+  .btn-glass {
+    @apply bg-white/75 backdrop-blur-md border border-slate-200/80 text-slate-800 font-semibold rounded-xl shadow-sm transition-all duration-200 hover:bg-white hover:border-teal-500/40 hover:shadow-md hover:-translate-y-0.5 active:translate-y-0;
+  }
+
+  .tabular-money {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+/* Custom spotlight hover glow */
+.spotlight-surface {
+  position: relative;
+  overflow: hidden;
+}
+
+.spotlight-surface::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.3s ease;
+  background: radial-gradient(
+    420px circle at var(--mx, 50%) var(--my, 50%),
+    rgba(20, 184, 166, 0.13),
+    transparent 65%
+  );
+}
+
+.spotlight-surface:hover::before {
+  opacity: 1;
 }

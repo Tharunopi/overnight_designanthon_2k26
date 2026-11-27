@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { apiRequest, formatDateTime } from "../api/client";
+import { SpotlightCard } from "../components/SpotlightCard";
 
 interface GlobalAuditEvent {
   id: string;
@@ -29,7 +30,7 @@ export const AuditTrailPage: React.FC = () => {
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900">Immutable Audit Trail</h1>
+          <h1 className="text-2xl font-extrabold tracking-tight text-slate-900">Immutable Audit Trail</h1>
           <p className="text-sm text-slate-500">
             Append-only log of claim creations, document uploads, extractions, field corrections, overrides, and reviewer decisions.
           </p>
@@ -38,7 +39,7 @@ export const AuditTrailPage: React.FC = () => {
           aria-label="Filter by event type"
           value={eventType}
           onChange={(e) => setEventType(e.target.value)}
-          className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
+          className="glass-input px-3 py-2 text-sm"
         >
           <option value="">All Event Types</option>
           <option value="CLAIM_CREATED">CLAIM_CREATED</option>
@@ -54,9 +55,9 @@ export const AuditTrailPage: React.FC = () => {
         </select>
       </div>
 
-      <div className="bg-white rounded-xl border border-slate-200 overflow-x-auto">
-        <table className="min-w-full divide-y divide-slate-200 text-xs">
-          <thead className="bg-slate-50 text-left font-semibold uppercase text-slate-600">
+      <SpotlightCard interactive={false} className="overflow-x-auto">
+        <table className="min-w-full divide-y divide-slate-200/60 text-xs">
+          <thead className="bg-white/60 text-left font-bold uppercase text-slate-500">
             <tr>
               <th className="px-4 py-3">Timestamp</th>
               <th className="px-4 py-3">Actor</th>
@@ -65,19 +66,19 @@ export const AuditTrailPage: React.FC = () => {
               <th className="px-4 py-3">Reason</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-slate-100">
+          <tbody className="divide-y divide-slate-200/40">
             {(auditQuery.data || []).map((ev) => (
-              <tr key={ev.id}>
-                <td className="px-4 py-2.5 whitespace-nowrap text-slate-500">{formatDateTime(ev.timestamp)}</td>
-                <td className="px-4 py-2.5 font-medium">{ev.actor_name} ({ev.actor_role})</td>
-                <td className="px-4 py-2.5 font-mono text-brand-700">{ev.event_type}</td>
+              <tr key={ev.id} className="transition-colors hover:bg-white/80">
+                <td className="px-4 py-2.5 whitespace-nowrap font-mono text-slate-500">{formatDateTime(ev.timestamp)}</td>
+                <td className="px-4 py-2.5 font-semibold">{ev.actor_name} ({ev.actor_role})</td>
+                <td className="px-4 py-2.5 font-mono font-bold text-teal-800">{ev.event_type}</td>
                 <td className="px-4 py-2.5">{ev.previous_state ? `${ev.previous_state} → ` : ""}{ev.new_state || "—"}</td>
                 <td className="px-4 py-2.5 text-slate-600">{ev.reason}</td>
               </tr>
             ))}
           </tbody>
         </table>
-      </div>
+      </SpotlightCard>
     </div>
   );
 };

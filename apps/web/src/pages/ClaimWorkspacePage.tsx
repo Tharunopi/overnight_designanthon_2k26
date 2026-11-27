@@ -2,7 +2,6 @@ import React, { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useParams } from "react-router-dom";
 import {
-  AlertTriangle,
   BookOpen,
   CheckCircle2,
   Clock,
@@ -14,6 +13,7 @@ import {
 } from "lucide-react";
 import { apiRequest, ClaimDetail, formatDateTime, formatINR } from "../api/client";
 import { useAuth } from "../context/AuthContext";
+import { SpotlightCard } from "../components/SpotlightCard";
 import { ConfidenceMeter, StatusBadge } from "../components/StatusBadge";
 
 type WorkspaceTab = "overview" | "extraction" | "policy" | "anomalies" | "timeline" | "audit";
@@ -142,11 +142,11 @@ export const ClaimWorkspacePage: React.FC = () => {
   });
 
   if (detailQuery.isLoading) {
-    return <div className="p-8 text-sm text-slate-500">Loading claim workspace...</div>;
+    return <SpotlightCard interactive={false} className="p-8 text-sm text-slate-500">Loading claim workspace...</SpotlightCard>;
   }
   if (detailQuery.error || !detailQuery.data) {
     return (
-      <div className="p-8 rounded-xl bg-rose-50 border border-rose-200 text-sm text-rose-800">
+      <div className="p-8 rounded-2xl bg-rose-50 border border-rose-200 text-sm text-rose-800">
         {detailQuery.error instanceof Error ? detailQuery.error.message : "Failed to load claim"}
       </div>
     );
@@ -199,28 +199,29 @@ export const ClaimWorkspacePage: React.FC = () => {
 
   return (
     <div className="space-y-5">
-      {/* Header Banner */}
-      <div className="bg-white rounded-xl border border-slate-200 p-5 space-y-4">
+      {/* Frosted Claim Header */}
+      <SpotlightCard interactive={false} className="p-6 space-y-4">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
             <div className="flex flex-wrap items-center gap-2.5">
-              <h1 className="font-mono text-xl font-bold text-slate-900">{claim.claim_number}</h1>
+              <h1 className="font-mono text-2xl font-extrabold tracking-tight text-slate-900">{claim.claim_number}</h1>
               <StatusBadge value={claim.status} />
               {ai_recommendation && <StatusBadge value={ai_recommendation.recommended_action} />}
               {claim.scenario_tag && (
-                <span className="rounded bg-slate-100 px-2 py-0.5 text-xs font-mono text-slate-600">
+                <span className="rounded-full bg-slate-900/5 border border-slate-300/60 px-2.5 py-0.5 text-[11px] font-mono text-slate-600">
                   {claim.scenario_tag}
                 </span>
               )}
             </div>
-            <p className="text-sm text-slate-600 mt-1">
-              <strong>{claim.patient_name}</strong> ({claim.patient_member_masked}) • {claim.hospital_name}{" "}
-              <span className="text-xs font-semibold">
+            <p className="text-sm text-slate-700 mt-2">
+              <strong className="text-slate-900">{claim.patient_name}</strong> ({claim.patient_member_masked}) • {claim.hospital_name}{" "}
+              <span className="text-xs font-bold text-teal-800">
                 ({claim.hospital_is_network ? "Network Hospital" : "Non-Network"})
               </span>
             </p>
-            <p className="text-xs text-slate-500 mt-0.5">
-              Diagnosis: {claim.diagnosis || "—"} | Procedure: {claim.procedure_name || "—"} | Policy: {claim.policy_number || "Missing"}
+            <p className="text-xs text-slate-500 mt-1">
+              Diagnosis: {claim.diagnosis || "—"} | Procedure: {claim.procedure_name || "—"} | Policy:{" "}
+              <span className="font-mono text-slate-700">{claim.policy_number || "Missing"}</span>
             </p>
           </div>
 
@@ -230,7 +231,7 @@ export const ClaimWorkspacePage: React.FC = () => {
                 type="button"
                 onClick={() => reprocessMut.mutate()}
                 disabled={reprocessMut.isPending}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-700"
+                className="btn-glass inline-flex items-center gap-1.5 px-3.5 py-2 text-xs"
               >
                 <RefreshCw className={`h-3.5 w-3.5 ${reprocessMut.isPending ? "animate-spin" : ""}`} />
                 Re-run Analysis
@@ -239,38 +240,37 @@ export const ClaimWorkspacePage: React.FC = () => {
           </div>
         </div>
 
-        {/* Owner / Pending Action / Delay Banner */}
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-3 text-xs border-t border-slate-100 pt-3">
-          <div>
-            <span className="text-slate-500">Current Owner</span>
-            <div className="font-semibold text-slate-900">{claim.current_owner_name} ({claim.current_queue})</div>
+        <div className="grid grid-cols-1 md:grid-cols-4 gap-3 text-xs border-t border-slate-200/60 pt-4">
+          <div className="rounded-xl bg-white/60 border border-white p-3">
+            <span className="text-slate-500 font-semibold">Current Owner</span>
+            <div className="font-bold text-slate-900 mt-0.5">{claim.current_owner_name} ({claim.current_queue})</div>
           </div>
-          <div>
-            <span className="text-slate-500">Pending Action</span>
-            <div className="font-semibold text-slate-900">{claim.pending_action}</div>
+          <div className="rounded-xl bg-white/60 border border-white p-3">
+            <span className="text-slate-500 font-semibold">Pending Action</span>
+            <div className="font-bold text-slate-900 mt-0.5">{claim.pending_action}</div>
           </div>
-          <div>
-            <span className="text-slate-500">Delay / Routing Signal</span>
-            <div className="font-semibold text-amber-800">{claim.delay_reason || "None"}</div>
+          <div className="rounded-xl bg-amber-500/10 border border-amber-500/20 p-3">
+            <span className="text-amber-800 font-semibold">Delay / Routing Signal</span>
+            <div className="font-bold text-amber-950 mt-0.5">{claim.delay_reason || "None"}</div>
           </div>
-          <div>
-            <span className="text-slate-500">Stage Age / SLA</span>
-            <div className="font-semibold text-slate-900">
+          <div className="rounded-xl bg-white/60 border border-white p-3">
+            <span className="text-slate-500 font-semibold">Stage Age / SLA</span>
+            <div className="font-bold text-slate-900 mt-0.5 font-mono">
               {claim.time_in_stage_hours}h in stage (Target: {formatDateTime(claim.sla_target_at)})
             </div>
           </div>
         </div>
-      </div>
+      </SpotlightCard>
 
       {actionFeedback && (
-        <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-sm text-emerald-900 flex items-center justify-between">
-          <span>{actionFeedback}</span>
-          <button onClick={() => setActionFeedback(null)} className="text-xs underline">Dismiss</button>
+        <div className="rounded-xl border border-emerald-200 bg-emerald-50/90 backdrop-blur-md px-4 py-3 text-sm text-emerald-900 flex items-center justify-between shadow-sm">
+          <span className="font-medium">{actionFeedback}</span>
+          <button onClick={() => setActionFeedback(null)} className="text-xs font-bold underline">Dismiss</button>
         </div>
       )}
 
-      {/* Tabs */}
-      <div className="flex flex-wrap gap-1 border-b border-slate-200">
+      {/* Frosted Pill Tab Bar */}
+      <div className="glass-panel p-1.5 flex flex-wrap gap-1">
         {(
           [
             ["overview", "Overview & Reviewer Decision"],
@@ -285,10 +285,10 @@ export const ClaimWorkspacePage: React.FC = () => {
             key={tabKey}
             type="button"
             onClick={() => setActiveTab(tabKey)}
-            className={`px-4 py-2.5 text-xs font-semibold border-b-2 transition ${
+            className={`px-4 py-2 text-xs font-bold rounded-xl transition-all duration-200 ${
               activeTab === tabKey
-                ? "border-brand-600 text-brand-700 bg-white rounded-t-lg"
-                : "border-transparent text-slate-600 hover:text-slate-900"
+                ? "bg-gradient-to-r from-teal-700 to-cyan-700 text-white shadow-[0_6px_16px_-4px_rgba(13,148,136,0.5)]"
+                : "text-slate-600 hover:bg-white/80 hover:text-teal-800"
             }`}
           >
             {label}
@@ -301,56 +301,56 @@ export const ClaimWorkspacePage: React.FC = () => {
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           <div className="lg:col-span-2 space-y-5">
             {/* Financial Breakdown */}
-            <div className="bg-white rounded-xl border border-slate-200 p-5">
-              <h2 className="text-sm font-semibold text-slate-900 mb-3">Deterministic Financial Estimate</h2>
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 text-sm">
-                <div className="rounded-lg bg-slate-50 p-3 border">
-                  <div className="text-xs text-slate-500">Claimed Total</div>
-                  <div className="font-bold text-slate-900 mt-0.5">{formatINR(claim.claimed_amount)}</div>
-                </div>
-                <div className="rounded-lg bg-emerald-50 p-3 border border-emerald-200">
-                  <div className="text-xs text-emerald-800">Est. Insurer Share</div>
-                  <div className="font-bold text-emerald-900 mt-0.5">{formatINR(claim.estimated_insurer_pay)}</div>
-                </div>
-                <div className="rounded-lg bg-amber-50 p-3 border border-amber-200">
-                  <div className="text-xs text-amber-800">Est. Patient Share</div>
-                  <div className="font-bold text-amber-900 mt-0.5">{formatINR(claim.estimated_patient_pay)}</div>
-                </div>
-                <div className="rounded-lg bg-blue-50 p-3 border border-blue-200">
-                  <div className="text-xs text-blue-800">Final Approved</div>
-                  <div className="font-bold text-blue-900 mt-0.5">{formatINR(claim.approved_amount)}</div>
-                </div>
+            <SpotlightCard interactive={false} className="p-5">
+              <h2 className="text-sm font-bold text-slate-900 mb-3">Deterministic Financial Estimate</h2>
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-sm">
+                <SpotlightCard className="p-3.5 bg-white/70">
+                  <div className="text-[11px] font-semibold text-slate-500 uppercase">Claimed Total</div>
+                  <div className="font-extrabold text-slate-900 mt-1 tabular-money">{formatINR(claim.claimed_amount)}</div>
+                </SpotlightCard>
+                <SpotlightCard className="p-3.5 bg-emerald-500/10 border-emerald-500/25">
+                  <div className="text-[11px] font-semibold text-emerald-900 uppercase">Est. Insurer Share</div>
+                  <div className="font-extrabold text-emerald-950 mt-1 tabular-money">{formatINR(claim.estimated_insurer_pay)}</div>
+                </SpotlightCard>
+                <SpotlightCard className="p-3.5 bg-amber-500/10 border-amber-500/25">
+                  <div className="text-[11px] font-semibold text-amber-900 uppercase">Est. Patient Share</div>
+                  <div className="font-extrabold text-amber-950 mt-1 tabular-money">{formatINR(claim.estimated_patient_pay)}</div>
+                </SpotlightCard>
+                <SpotlightCard className="p-3.5 bg-sky-500/10 border-sky-500/25">
+                  <div className="text-[11px] font-semibold text-sky-900 uppercase">Final Approved</div>
+                  <div className="font-extrabold text-sky-950 mt-1 tabular-money">{formatINR(claim.approved_amount)}</div>
+                </SpotlightCard>
               </div>
-            </div>
+            </SpotlightCard>
 
             {/* AI Recommendation & Confidence */}
             {ai_recommendation && (
-              <div className="bg-white rounded-xl border border-slate-200 p-5 space-y-4">
+              <SpotlightCard interactive={false} className="p-5 space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
-                    <h2 className="text-sm font-semibold text-slate-900">Explainable AI Decision Support</h2>
+                    <h2 className="text-sm font-bold text-slate-900">Explainable AI Decision Support</h2>
                     <div className="text-xs text-slate-500">
-                      Provider: {ai_recommendation.provider_name} • Always requires human reviewer confirmation
+                      Provider: <span className="font-mono">{ai_recommendation.provider_name}</span> • Always requires human reviewer confirmation
                     </div>
                   </div>
                   <StatusBadge value={ai_recommendation.recommended_action} />
                 </div>
 
-                <p className="text-sm text-slate-700 bg-slate-50 rounded-lg p-3.5 border border-slate-200">
+                <p className="text-sm text-slate-700 bg-white/75 rounded-xl p-4 border border-white leading-relaxed">
                   {ai_recommendation.rationale}
                 </p>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <ConfidenceMeter label="Overall Confidence" value={ai_recommendation.overall_confidence} tooltip="Weighted score across completeness, coverage certainty, extraction quality, and inverse anomaly risk" />
                   <ConfidenceMeter label="Completeness Score" value={ai_recommendation.completeness_score} tooltip="Percentage of mandatory claim documents present and readable" />
                   <ConfidenceMeter label="Coverage Rule Confidence" value={ai_recommendation.coverage_confidence} tooltip="Certainty of deterministic policy rule evaluations" />
-                  <ConfidenceMeter label="Extraction Confidence" value={ai_recommendation.extraction_confidence} tooltip="Average OCR and field extraction confidence across packet documents" />
+                  <ConfidenceMeter label="Extraction Confidence" value={ai_recommendation.extraction_confidence} tooltip="OCR and field extraction confidence across packet documents" />
                   <ConfidenceMeter label="Anomaly Risk Score" value={ai_recommendation.anomaly_risk_score} tooltip="Risk score derived from billing/consistency flags (higher = more anomalies)" invertRisk />
                 </div>
 
                 {ai_recommendation.routing_reasons.length > 0 && (
-                  <div className="rounded-lg bg-amber-50 border border-amber-200 p-3 text-xs text-amber-900 space-y-1">
-                    <div className="font-semibold">Human Review Routing Triggers:</div>
+                  <div className="rounded-xl bg-amber-500/10 border border-amber-500/25 p-3.5 text-xs text-amber-950 space-y-1">
+                    <div className="font-bold">Human Review Routing Triggers:</div>
                     <ul className="list-disc pl-4 space-y-0.5">
                       {ai_recommendation.routing_reasons.map((r) => <li key={r}>{r}</li>)}
                     </ul>
@@ -359,53 +359,53 @@ export const ClaimWorkspacePage: React.FC = () => {
 
                 {ai_recommendation.unresolved_questions.length > 0 && (
                   <div className="text-xs space-y-1">
-                    <div className="font-semibold text-slate-800">Unresolved Questions:</div>
+                    <div className="font-bold text-slate-800">Unresolved Questions:</div>
                     <ul className="list-disc pl-4 text-slate-600 space-y-0.5">
                       {ai_recommendation.unresolved_questions.map((q) => <li key={q}>{q}</li>)}
                     </ul>
                   </div>
                 )}
-              </div>
+              </SpotlightCard>
             )}
 
             {/* Completeness Checklist */}
-            <div className="bg-white rounded-xl border border-slate-200 p-5 space-y-3">
-              <h2 className="text-sm font-semibold text-slate-900">Submission Completeness Validation</h2>
-              <div className="space-y-2">
+            <SpotlightCard interactive={false} className="p-5 space-y-3">
+              <h2 className="text-sm font-bold text-slate-900">Submission Completeness Validation</h2>
+              <div className="space-y-2.5">
                 {completeness.map((c) => (
                   <div
                     key={c.id}
-                    className={`rounded-lg border p-3 text-xs ${
+                    className={`rounded-xl border p-3.5 text-xs transition-all hover:shadow-sm ${
                       c.is_complete
-                        ? "bg-emerald-50 border-emerald-200 text-emerald-900"
-                        : "bg-amber-50 border-amber-200 text-amber-950"
+                        ? "bg-emerald-500/10 border-emerald-500/25 text-emerald-950"
+                        : "bg-amber-500/10 border-amber-500/30 text-amber-950"
                     }`}
                   >
-                    <div className="flex items-center justify-between font-semibold">
+                    <div className="flex items-center justify-between font-bold">
                       <span>{c.missing_item}</span>
                       <span>{c.is_complete ? "COMPLETE" : `${c.severity} • ${c.responsible_party}`}</span>
                     </div>
                     <p className="mt-1 opacity-90">{c.why_required}</p>
-                    <p className="mt-1 font-medium">Next Action: {c.recommended_action}</p>
+                    <p className="mt-1 font-semibold">Next Action: {c.recommended_action}</p>
                   </div>
                 ))}
               </div>
-            </div>
+            </SpotlightCard>
           </div>
 
-          {/* Right Column: Reviewer Controls + Upload */}
+          {/* Right Column: Reviewer Controls + Upload + Queries */}
           <div className="space-y-5">
             {isStaff && (
-              <div className="bg-white rounded-xl border border-slate-200 p-5 space-y-4">
-                <h2 className="text-sm font-semibold text-slate-900">Reviewer Decision &amp; Controls</h2>
+              <SpotlightCard interactive={false} className="p-5 space-y-4">
+                <h2 className="text-sm font-bold text-slate-900">Reviewer Decision &amp; Controls</h2>
 
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">Action</label>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">Action</label>
                   <select
                     aria-label="Reviewer action"
                     value={actionType}
                     onChange={(e) => setActionType(e.target.value)}
-                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                    className="w-full glass-input px-3 py-2 text-sm"
                   >
                     <option value="APPROVE">Approve Claim</option>
                     <option value="RAISE_QUERY">Raise Query to Hospital</option>
@@ -418,26 +418,26 @@ export const ClaimWorkspacePage: React.FC = () => {
 
                 {actionType === "APPROVE" && (
                   <div>
-                    <label className="block text-xs font-semibold text-slate-700 mb-1">Approved Amount (INR)</label>
+                    <label className="block text-xs font-bold text-slate-700 mb-1">Approved Amount (INR)</label>
                     <input
                       type="number"
                       step="0.01"
                       value={approvedAmount}
                       onChange={(e) => setApprovedAmount(e.target.value)}
                       placeholder={String(claim.estimated_insurer_pay || claim.claimed_amount)}
-                      className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                      className="w-full glass-input px-3 py-2 text-sm font-mono"
                     />
                   </div>
                 )}
 
                 {actionType === "REJECT" && (
                   <div>
-                    <label className="block text-xs font-semibold text-slate-700 mb-1">Exact Policy Clause Citation *</label>
+                    <label className="block text-xs font-bold text-slate-700 mb-1">Exact Policy Clause Citation *</label>
                     <select
                       aria-label="Rejection policy clause"
                       value={citedClauseId}
                       onChange={(e) => setCitedClauseId(e.target.value)}
-                      className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                      className="w-full glass-input px-3 py-2 text-sm"
                     >
                       {clauseOptions.map(([cid, label]) => (
                         <option key={cid} value={cid}>{label}</option>
@@ -448,18 +448,18 @@ export const ClaimWorkspacePage: React.FC = () => {
 
                 {actionType === "OVERRIDE_AI" && (
                   <div>
-                    <label className="block text-xs font-semibold text-slate-700 mb-1">Override Reason *</label>
+                    <label className="block text-xs font-bold text-slate-700 mb-1">Override Reason *</label>
                     <input
                       value={overrideReason}
                       onChange={(e) => setOverrideReason(e.target.value)}
                       placeholder="Mandatory rationale for overriding AI finding"
-                      className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                      className="w-full glass-input px-3 py-2 text-sm"
                     />
                   </div>
                 )}
 
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  <label className="block text-xs font-bold text-slate-700 mb-1">
                     Reviewer Comment {["RAISE_QUERY", "REQUEST_DOCUMENTS", "REJECT"].includes(actionType) ? "*" : ""}
                   </label>
                   <textarea
@@ -467,19 +467,21 @@ export const ClaimWorkspacePage: React.FC = () => {
                     value={actionComment}
                     onChange={(e) => setActionComment(e.target.value)}
                     placeholder="Enter clinical/policy rationale..."
-                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                    className="w-full glass-input px-3 py-2 text-sm"
                   />
                 </div>
 
                 {validationError && (
-                  <p role="alert" className="text-xs text-rose-600">{validationError}</p>
+                  <p role="alert" className="text-xs font-medium text-rose-600">{validationError}</p>
                 )}
 
                 <button
                   type="button"
                   onClick={handleOpenConfirm}
-                  className={`w-full rounded-lg py-2.5 text-sm font-semibold text-white ${
-                    actionType === "REJECT" ? "bg-rose-600 hover:bg-rose-700" : "bg-brand-600 hover:bg-brand-700"
+                  className={`w-full py-2.5 text-sm font-bold text-white rounded-xl transition-all hover:-translate-y-0.5 ${
+                    actionType === "REJECT"
+                      ? "bg-gradient-to-r from-rose-600 to-red-600 shadow-[0_10px_24px_-8px_rgba(225,29,72,0.55)]"
+                      : "btn-luminous"
                   }`}
                 >
                   Submit {actionType.replace(/_/g, " ")}
@@ -491,15 +493,14 @@ export const ClaimWorkspacePage: React.FC = () => {
                   </p>
                 )}
 
-                {/* Reassign */}
-                <div className="border-t border-slate-100 pt-3 space-y-2">
-                  <label className="block text-xs font-semibold text-slate-700">Reassign Owner</label>
+                <div className="border-t border-slate-200/60 pt-3 space-y-2">
+                  <label className="block text-xs font-bold text-slate-700">Reassign Owner</label>
                   <div className="flex gap-2">
                     <select
                       aria-label="Reassign owner"
                       value={reassignUserId}
                       onChange={(e) => setReassignUserId(e.target.value)}
-                      className="flex-1 rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs"
+                      className="flex-1 glass-input px-2.5 py-1.5 text-xs"
                     >
                       <option value="">Select reviewer/manager...</option>
                       {(usersQuery.data || [])
@@ -512,27 +513,26 @@ export const ClaimWorkspacePage: React.FC = () => {
                       type="button"
                       disabled={!reassignUserId || assignMut.isPending}
                       onClick={() => assignMut.mutate()}
-                      className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-semibold hover:bg-slate-50 disabled:opacity-40"
+                      className="btn-glass px-3 py-1.5 text-xs disabled:opacity-40"
                     >
                       Assign
                     </button>
                   </div>
                 </div>
-              </div>
+              </SpotlightCard>
             )}
 
-            {/* Quick Document Upload */}
             {canEdit && (
-              <div className="bg-white rounded-xl border border-slate-200 p-5 space-y-3">
-                <h2 className="text-sm font-semibold text-slate-900 flex items-center gap-2">
-                  <UploadCloud className="h-4 w-4 text-brand-600" />
+              <SpotlightCard interactive={false} className="p-5 space-y-3">
+                <h2 className="text-sm font-bold text-slate-900 flex items-center gap-2">
+                  <UploadCloud className="h-4 w-4 text-teal-700" />
                   Add Supporting Document
                 </h2>
                 <select
                   aria-label="Additional document type"
                   value={uploadDocType}
                   onChange={(e) => setUploadDocType(e.target.value)}
-                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs"
+                  className="w-full glass-input px-3 py-2 text-xs"
                 >
                   <option value="DISCHARGE_SUMMARY">Discharge Summary</option>
                   <option value="HOSPITAL_BILL">Hospital Bill</option>
@@ -551,7 +551,7 @@ export const ClaimWorkspacePage: React.FC = () => {
                   type="button"
                   disabled={!uploadFile || uploadMut.isPending}
                   onClick={() => uploadMut.mutate()}
-                  className="w-full rounded-lg bg-slate-900 text-white py-2 text-xs font-semibold disabled:opacity-40"
+                  className="w-full rounded-xl bg-slate-900 hover:bg-slate-800 text-white py-2 text-xs font-bold disabled:opacity-40 transition"
                 >
                   {uploadMut.isPending ? "Uploading & Processing..." : "Upload & Re-Process"}
                 </button>
@@ -560,29 +560,29 @@ export const ClaimWorkspacePage: React.FC = () => {
                     {uploadMut.error instanceof Error ? uploadMut.error.message : "Upload failed"}
                   </p>
                 )}
-              </div>
+              </SpotlightCard>
             )}
 
             {queries.length > 0 && (
-              <div className="bg-white rounded-xl border border-slate-200 p-5 space-y-2.5">
-                <h2 className="text-sm font-semibold text-slate-900">Queries &amp; Hospital Responses ({queries.length})</h2>
+              <SpotlightCard interactive={false} className="p-5 space-y-2.5">
+                <h2 className="text-sm font-bold text-slate-900">Queries &amp; Hospital Responses ({queries.length})</h2>
                 <div className="space-y-2">
                   {queries.map((q) => (
-                    <div key={q.id} className="rounded-lg border border-slate-200 p-3 text-xs space-y-1">
+                    <div key={q.id} className="rounded-xl border border-white/80 bg-white/70 p-3 text-xs space-y-1">
                       <div className="flex items-center justify-between">
-                        <span className="font-semibold text-slate-800">{q.subject}</span>
+                        <span className="font-bold text-slate-800">{q.subject}</span>
                         <StatusBadge value={q.status} />
                       </div>
                       <p className="text-slate-600">{q.question}</p>
                       {q.response_text && (
-                        <p className="text-emerald-800 bg-emerald-50 rounded p-1.5">
+                        <p className="text-emerald-900 bg-emerald-500/10 border border-emerald-500/20 rounded-lg p-2">
                           <strong>Response:</strong> {q.response_text}
                         </p>
                       )}
                     </div>
                   ))}
                 </div>
-              </div>
+              </SpotlightCard>
             )}
           </div>
         </div>
@@ -591,22 +591,22 @@ export const ClaimWorkspacePage: React.FC = () => {
       {/* TAB 2: Extracted Fields beside Source Evidence */}
       {activeTab === "extraction" && (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          <div className="bg-white rounded-xl border border-slate-200 overflow-hidden">
-            <div className="px-5 py-3.5 border-b border-slate-200 flex items-center justify-between">
-              <h2 className="text-sm font-semibold text-slate-900">Extracted &amp; Normalized Fields</h2>
+          <SpotlightCard interactive={false} className="overflow-hidden">
+            <div className="px-5 py-3.5 border-b border-slate-200/60 flex items-center justify-between">
+              <h2 className="text-sm font-bold text-slate-900">Extracted &amp; Normalized Fields</h2>
               <span className="text-xs text-slate-500">Click citation to view source snippet</span>
             </div>
-            <div className="divide-y divide-slate-100 max-h-[600px] overflow-y-auto">
+            <div className="divide-y divide-slate-200/50 max-h-[600px] overflow-y-auto">
               {extracted_fields.map((f) => (
-                <div key={f.id} className="p-4 text-xs space-y-1.5">
+                <div key={f.id} className="p-4 text-xs space-y-1.5 transition-colors hover:bg-white/75">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="font-semibold text-slate-700 uppercase">{f.field_name.replace(/_/g, " ")}</span>
+                    <span className="font-bold text-slate-600 uppercase tracking-wider">{f.field_name.replace(/_/g, " ")}</span>
                     <div className="flex items-center gap-2">
-                      <span className={`rounded px-1.5 py-0.5 font-semibold ${f.confidence < 0.7 ? "bg-rose-50 text-rose-700" : "bg-emerald-50 text-emerald-700"}`}>
+                      <span className={`rounded-full px-2 py-0.5 font-mono font-bold ${f.confidence < 0.7 ? "bg-rose-500/15 text-rose-800" : "bg-emerald-500/15 text-emerald-800"}`}>
                         {Math.round(f.confidence * 100)}% conf
                       </span>
                       {f.manually_corrected && (
-                        <span className="rounded bg-blue-50 text-blue-700 px-1.5 py-0.5 font-semibold">
+                        <span className="rounded-full bg-sky-500/15 text-sky-800 px-2 py-0.5 font-bold">
                           Corrected
                         </span>
                       )}
@@ -614,7 +614,7 @@ export const ClaimWorkspacePage: React.FC = () => {
                         <button
                           type="button"
                           onClick={() => setEditingField({ id: f.id, name: f.field_name, value: f.normalized_value })}
-                          className="text-slate-500 hover:text-brand-700"
+                          className="text-slate-500 hover:text-teal-700 transition-colors"
                           title="Correct extracted field"
                         >
                           <Edit3 className="h-3.5 w-3.5" />
@@ -622,33 +622,33 @@ export const ClaimWorkspacePage: React.FC = () => {
                       )}
                     </div>
                   </div>
-                  <div className="text-sm font-semibold text-slate-900">{f.normalized_value}</div>
+                  <div className="text-sm font-bold text-slate-900">{f.normalized_value}</div>
                   <button
                     type="button"
                     onClick={() => openEvidence(f.source_document_name, f.evidence_snippet)}
-                    className="text-left text-[11px] text-brand-700 hover:underline flex items-center gap-1"
+                    className="text-left text-[11px] text-teal-800 hover:text-teal-600 hover:underline flex items-center gap-1"
                   >
                     <FileText className="h-3 w-3 shrink-0" />
                     Source: {f.source_document_name} (p.{f.page_number ?? 1}) — &ldquo;{f.evidence_snippet}&rdquo;
                   </button>
                   {f.correction_history.length > 0 && (
-                    <div className="text-[11px] text-slate-500 bg-slate-50 rounded p-1.5">
+                    <div className="text-[11px] text-slate-600 bg-white/80 rounded-lg p-2 border border-white">
                       Last edit: {f.correction_history[f.correction_history.length - 1].old_value} → {f.correction_history[f.correction_history.length - 1].new_value} ({f.correction_history[f.correction_history.length - 1].reason})
                     </div>
                   )}
                 </div>
               ))}
             </div>
-          </div>
+          </SpotlightCard>
 
-          <div className="bg-white rounded-xl border border-slate-200 overflow-hidden flex flex-col">
-            <div className="px-5 py-3.5 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
-              <h2 className="text-sm font-semibold text-slate-900">Document Evidence Viewer</h2>
+          <SpotlightCard interactive={false} className="overflow-hidden flex flex-col">
+            <div className="px-5 py-3.5 border-b border-slate-200/60 flex flex-wrap items-center justify-between gap-2">
+              <h2 className="text-sm font-bold text-slate-900">Document Evidence Viewer</h2>
               <select
                 aria-label="Select document to inspect"
                 value={activeDoc?.original_filename || ""}
                 onChange={(e) => { setSelectedDocName(e.target.value); setHighlightedSnippet(""); }}
-                className="rounded border border-slate-300 px-2.5 py-1 text-xs"
+                className="glass-input px-2.5 py-1 text-xs"
               >
                 {documents.map((d) => (
                   <option key={d.id} value={d.original_filename}>
@@ -660,59 +660,59 @@ export const ClaimWorkspacePage: React.FC = () => {
             {activeDoc ? (
               <div className="p-4 space-y-3 flex-1 overflow-y-auto max-h-[560px]">
                 <div className="flex flex-wrap gap-3 text-xs text-slate-600">
-                  <span>OCR Confidence: <strong>{Math.round(activeDoc.ocr_confidence * 100)}%</strong></span>
+                  <span>OCR Confidence: <strong className="font-mono">{Math.round(activeDoc.ocr_confidence * 100)}%</strong></span>
                   <span>Pages: <strong>{activeDoc.page_count}</strong></span>
                   <span>Signature: <strong>{activeDoc.has_signature ? "Present" : "Missing / Unclear"}</strong></span>
                 </div>
                 {highlightedSnippet && (
-                  <div className="rounded-lg bg-amber-50 border border-amber-200 p-2.5 text-xs text-amber-950">
+                  <div className="rounded-xl bg-amber-500/15 border border-amber-500/30 p-3 text-xs text-amber-950">
                     <strong>Cited Snippet:</strong> {highlightedSnippet}
                   </div>
                 )}
-                <pre className="whitespace-pre-wrap rounded-lg bg-slate-900 text-slate-100 p-4 text-xs font-mono leading-relaxed overflow-x-auto">
+                <pre className="whitespace-pre-wrap rounded-2xl bg-slate-950 text-teal-50 p-4 text-xs font-mono leading-relaxed overflow-x-auto border border-white/10 shadow-inner">
                   {activeDoc.extracted_text || "(No extractable text)"}
                 </pre>
               </div>
             ) : (
               <div className="p-6 text-sm text-slate-500">No documents uploaded yet.</div>
             )}
-          </div>
+          </SpotlightCard>
         </div>
       )}
 
       {/* TAB 3: Policy Coverage & Citations */}
       {activeTab === "policy" && (
-        <div className="bg-white rounded-xl border border-slate-200 divide-y divide-slate-100">
+        <SpotlightCard interactive={false} className="divide-y divide-slate-200/60">
           {coverage_evaluations.map((ev) => (
-            <div key={ev.id} className="p-5 space-y-2">
+            <div key={ev.id} className="p-5 space-y-2.5 transition-colors hover:bg-white/70">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2.5">
                   <StatusBadge value={ev.result} />
                   <h3 className="text-sm font-bold text-slate-900">{ev.rule_name}</h3>
                 </div>
-                <span className="text-xs font-mono text-brand-700 bg-brand-50 px-2 py-0.5 rounded border border-brand-100 inline-flex items-center gap-1">
+                <span className="text-xs font-mono font-semibold text-teal-800 bg-teal-500/10 px-2.5 py-1 rounded-full border border-teal-500/20 inline-flex items-center gap-1">
                   <BookOpen className="h-3 w-3" /> {ev.clause_id} {ev.policy_page_number ? `(Page ${ev.policy_page_number})` : ""}
                 </span>
               </div>
               <p className="text-sm text-slate-700">{ev.explanation}</p>
-              <blockquote className="rounded-lg bg-slate-50 border-l-4 border-brand-600 p-3 text-xs text-slate-700 italic">
+              <blockquote className="rounded-xl bg-white/75 border-l-4 border-teal-600 p-3.5 text-xs text-slate-700 italic">
                 &ldquo;{ev.clause_text}&rdquo;
               </blockquote>
               <div className="text-xs text-slate-500 flex flex-wrap gap-4">
                 <span>Evidence: {ev.claim_evidence}</span>
-                <span>Confidence: {Math.round(ev.confidence * 100)}%</span>
-                {ev.human_review_required && <span className="text-amber-700 font-semibold">Human Review Required</span>}
+                <span className="font-mono">Confidence: {Math.round(ev.confidence * 100)}%</span>
+                {ev.human_review_required && <span className="text-amber-800 font-bold">Human Review Required</span>}
               </div>
             </div>
           ))}
-        </div>
+        </SpotlightCard>
       )}
 
       {/* TAB 4: Anomalies & Itemized Bills */}
       {activeTab === "anomalies" && (
         <div className="space-y-6">
-          <div className="bg-white rounded-xl border border-slate-200 p-5 space-y-3">
-            <h2 className="text-sm font-semibold text-slate-900">Detected Billing &amp; Consistency Anomalies</h2>
+          <SpotlightCard interactive={false} className="p-5 space-y-3">
+            <h2 className="text-sm font-bold text-slate-900">Detected Billing &amp; Consistency Anomalies</h2>
             {anomalies.length === 0 ? (
               <div className="text-sm text-emerald-700 flex items-center gap-2">
                 <CheckCircle2 className="h-4 w-4" /> No billing or consistency anomalies detected.
@@ -720,30 +720,30 @@ export const ClaimWorkspacePage: React.FC = () => {
             ) : (
               <div className="space-y-3">
                 {anomalies.map((a) => (
-                  <div key={a.id} className="rounded-xl border border-slate-200 p-4 space-y-2">
+                  <SpotlightCard key={a.id} className="p-4 space-y-2 bg-white/80">
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <div className="flex items-center gap-2">
+                      <div className="flex flex-wrap items-center gap-2">
                         <StatusBadge value={a.severity} />
-                        <span className="text-xs font-mono font-semibold text-slate-800">{a.category}</span>
+                        <span className="text-xs font-mono font-bold text-slate-800">{a.category}</span>
                         {a.is_heuristic && (
-                          <span className="rounded bg-purple-50 text-purple-800 border border-purple-200 px-2 py-0.5 text-[11px] font-semibold">
+                          <span className="rounded-full bg-violet-500/10 text-violet-900 border border-violet-500/25 px-2.5 py-0.5 text-[11px] font-bold">
                             Heuristic Signal (Not Confirmed Fraud)
                           </span>
                         )}
                         {a.is_overridden && (
-                          <span className="rounded bg-slate-100 text-slate-700 px-2 py-0.5 text-[11px] font-semibold">
+                          <span className="rounded-full bg-slate-100 text-slate-700 px-2.5 py-0.5 text-[11px] font-bold">
                             Overridden: {a.override_reason}
                           </span>
                         )}
                       </div>
-                      <span className="text-xs text-slate-500">Confidence: {Math.round(a.confidence * 100)}%</span>
+                      <span className="text-xs font-mono text-slate-500">Confidence: {Math.round(a.confidence * 100)}%</span>
                     </div>
                     <p className="text-sm text-slate-800">{a.description}</p>
                     <div className="text-xs text-slate-600">
                       <strong>Affected:</strong> {a.affected_field_or_line} • <strong>Evidence:</strong> {a.supporting_evidence}
                     </div>
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <div className="text-xs font-medium text-brand-700">
+                    <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                      <div className="text-xs font-semibold text-teal-800">
                         Recommended Action: {a.recommended_action}
                       </div>
                       {isStaff && !a.is_overridden && (
@@ -754,143 +754,139 @@ export const ClaimWorkspacePage: React.FC = () => {
                             setOverrideAnomalyId(a.id);
                             setActiveTab("overview");
                           }}
-                          className="rounded border border-slate-300 bg-white px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                          className="btn-glass px-3 py-1 text-xs"
                         >
                           Override Flag
                         </button>
                       )}
                     </div>
-                  </div>
+                  </SpotlightCard>
                 ))}
               </div>
             )}
-          </div>
+          </SpotlightCard>
 
           {bills.map((bill) => (
-            <div key={bill.id} className="bg-white rounded-xl border border-slate-200 overflow-x-auto">
-              <div className="px-5 py-3.5 border-b border-slate-200 flex items-center justify-between text-sm">
-                <span className="font-semibold text-slate-900">Itemized Bill: {bill.invoice_number}</span>
-                <span className="text-xs text-slate-600">
+            <SpotlightCard key={bill.id} interactive={false} className="overflow-x-auto">
+              <div className="px-5 py-3.5 border-b border-slate-200/60 flex items-center justify-between text-sm">
+                <span className="font-bold text-slate-900">Itemized Bill: <span className="font-mono">{bill.invoice_number}</span></span>
+                <span className="text-xs text-slate-600 tabular-money">
                   Subtotal: {formatINR(bill.subtotal_amount)} | Claimed Total: <strong>{formatINR(bill.total_claimed_amount)}</strong>
                 </span>
               </div>
-              <table className="min-w-full divide-y divide-slate-200 text-xs">
-                <thead className="bg-slate-50 text-left font-semibold text-slate-600">
+              <table className="min-w-full divide-y divide-slate-200/60 text-xs">
+                <thead className="bg-white/60 text-left font-bold uppercase text-slate-500">
                   <tr>
-                    <th className="px-4 py-2">#</th>
-                    <th className="px-4 py-2">Date</th>
-                    <th className="px-4 py-2">Category</th>
-                    <th className="px-4 py-2">Description</th>
-                    <th className="px-4 py-2">Qty</th>
-                    <th className="px-4 py-2">Unit</th>
-                    <th className="px-4 py-2">Line Total</th>
+                    <th className="px-4 py-2.5">#</th>
+                    <th className="px-4 py-2.5">Date</th>
+                    <th className="px-4 py-2.5">Category</th>
+                    <th className="px-4 py-2.5">Description</th>
+                    <th className="px-4 py-2.5">Qty</th>
+                    <th className="px-4 py-2.5">Unit</th>
+                    <th className="px-4 py-2.5">Line Total</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100">
+                <tbody className="divide-y divide-slate-200/40">
                   {bill.lines.map((l) => (
-                    <tr key={l.id} className={l.is_non_medical ? "bg-amber-50/60" : ""}>
-                      <td className="px-4 py-2">{l.line_number}</td>
-                      <td className="px-4 py-2">{l.service_date || "—"}</td>
-                      <td className="px-4 py-2">{l.category}</td>
-                      <td className="px-4 py-2 font-medium">
+                    <tr key={l.id} className={`transition-colors hover:bg-white/80 ${l.is_non_medical ? "bg-amber-500/10" : ""}`}>
+                      <td className="px-4 py-2.5 font-mono">{l.line_number}</td>
+                      <td className="px-4 py-2.5 font-mono">{l.service_date || "—"}</td>
+                      <td className="px-4 py-2.5">{l.category}</td>
+                      <td className="px-4 py-2.5 font-semibold">
                         {l.description}
                         {l.is_non_medical && (
-                          <span className="ml-2 rounded bg-amber-100 text-amber-800 px-1.5 py-0.5 text-[10px]">
+                          <span className="ml-2 rounded-full bg-amber-500/20 text-amber-900 px-2 py-0.5 text-[10px] font-bold">
                             Non-Medical
                           </span>
                         )}
                       </td>
-                      <td className="px-4 py-2">{l.quantity}</td>
-                      <td className="px-4 py-2">{formatINR(l.unit_price)}</td>
-                      <td className="px-4 py-2 font-semibold">{formatINR(l.line_total)}</td>
+                      <td className="px-4 py-2.5 font-mono">{l.quantity}</td>
+                      <td className="px-4 py-2.5 tabular-money">{formatINR(l.unit_price)}</td>
+                      <td className="px-4 py-2.5 font-bold tabular-money">{formatINR(l.line_total)}</td>
                     </tr>
                   ))}
                 </tbody>
               </table>
-            </div>
+            </SpotlightCard>
           ))}
         </div>
       )}
 
       {/* TAB 5: Journey Timeline */}
       {activeTab === "timeline" && (
-        <div className="bg-white rounded-xl border border-slate-200 p-5 space-y-4">
-          <h2 className="text-sm font-semibold text-slate-900">Claim Journey &amp; Ownership History</h2>
-          <ol className="relative border-l border-slate-200 ml-3 space-y-5">
+        <SpotlightCard interactive={false} className="p-6 space-y-4">
+          <h2 className="text-sm font-bold text-slate-900">Claim Journey &amp; Ownership History</h2>
+          <ol className="relative border-l-2 border-teal-500/30 ml-3 space-y-5">
             {status_history.map((h) => (
               <li key={h.id} className="ml-6">
-                <span className="absolute -left-2.5 flex h-5 w-5 items-center justify-center rounded-full bg-brand-50 ring-4 ring-white">
-                  <Clock className="h-3 w-3 text-brand-700" />
+                <span className="absolute -left-2.5 flex h-5 w-5 items-center justify-center rounded-full bg-teal-600 text-white ring-4 ring-white shadow">
+                  <Clock className="h-3 w-3" />
                 </span>
                 <div className="flex flex-wrap items-center gap-2">
                   <StatusBadge value={h.to_status} />
-                  <span className="text-xs text-slate-500">{formatDateTime(h.created_at)}</span>
-                  <span className="text-xs font-medium text-slate-700">Owner: {h.owner_name}</span>
+                  <span className="text-xs font-mono text-slate-500">{formatDateTime(h.created_at)}</span>
+                  <span className="text-xs font-semibold text-slate-700">Owner: {h.owner_name}</span>
                 </div>
                 <p className="text-xs text-slate-600 mt-1">{h.reason}</p>
               </li>
             ))}
           </ol>
-        </div>
+        </SpotlightCard>
       )}
 
       {/* TAB 6: Audit Trail */}
       {activeTab === "audit" && (
-        <div className="bg-white rounded-xl border border-slate-200 overflow-x-auto">
-          <table className="min-w-full divide-y divide-slate-200 text-xs">
-            <thead className="bg-slate-50 text-left font-semibold text-slate-600">
+        <SpotlightCard interactive={false} className="overflow-x-auto">
+          <table className="min-w-full divide-y divide-slate-200/60 text-xs">
+            <thead className="bg-white/60 text-left font-bold uppercase text-slate-500">
               <tr>
-                <th className="px-4 py-2.5">Timestamp (UTC/Local)</th>
-                <th className="px-4 py-2.5">Actor</th>
-                <th className="px-4 py-2.5">Event Type</th>
-                <th className="px-4 py-2.5">Transition</th>
-                <th className="px-4 py-2.5">Reason</th>
+                <th className="px-4 py-3">Timestamp</th>
+                <th className="px-4 py-3">Actor</th>
+                <th className="px-4 py-3">Event Type</th>
+                <th className="px-4 py-3">Transition</th>
+                <th className="px-4 py-3">Reason</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
+            <tbody className="divide-y divide-slate-200/40">
               {audit_events.map((ev) => (
-                <tr key={ev.id}>
-                  <td className="px-4 py-2.5 whitespace-nowrap text-slate-500">{formatDateTime(ev.timestamp)}</td>
-                  <td className="px-4 py-2.5 font-medium">{ev.actor_name} ({ev.actor_role})</td>
-                  <td className="px-4 py-2.5 font-mono text-brand-700">{ev.event_type}</td>
+                <tr key={ev.id} className="hover:bg-white/80">
+                  <td className="px-4 py-2.5 whitespace-nowrap font-mono text-slate-500">{formatDateTime(ev.timestamp)}</td>
+                  <td className="px-4 py-2.5 font-semibold">{ev.actor_name} ({ev.actor_role})</td>
+                  <td className="px-4 py-2.5 font-mono font-bold text-teal-800">{ev.event_type}</td>
                   <td className="px-4 py-2.5">{ev.previous_state ? `${ev.previous_state} → ` : ""}{ev.new_state || "—"}</td>
                   <td className="px-4 py-2.5 text-slate-600">{ev.reason}</td>
                 </tr>
               ))}
             </tbody>
           </table>
-        </div>
+        </SpotlightCard>
       )}
 
-      {/* Confirmation Dialog for Reviewer Final Actions */}
+      {/* Confirmation Dialog */}
       {confirmOpen && (
-        <div role="dialog" aria-modal="true" className="fixed inset-0 bg-slate-900/50 flex items-center justify-center p-4 z-50">
-          <div className="bg-white rounded-xl max-w-md w-full p-6 space-y-4 shadow-xl">
-            <div className="flex items-center gap-2 text-amber-700 font-semibold">
+        <div role="dialog" aria-modal="true" className="fixed inset-0 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4 z-50">
+          <div className="glass-panel bg-white/95 max-w-md w-full p-6 space-y-4 shadow-2xl">
+            <div className="flex items-center gap-2 text-amber-700 font-bold">
               <ShieldAlert className="h-5 w-5" />
               Confirm Reviewer Action: {actionType.replace(/_/g, " ")}
             </div>
             <p className="text-sm text-slate-600">
-              This action will update claim <strong>{claim.claim_number}</strong> and record an immutable audit trail event under your account ({user?.full_name}).
+              This action will update claim <strong className="font-mono">{claim.claim_number}</strong> and record an immutable audit trail event under your account ({user?.full_name}).
             </p>
             {reviewerActionMut.error && (
-              <p role="alert" className="text-xs text-rose-600">
+              <p role="alert" className="text-xs font-medium text-rose-600">
                 {reviewerActionMut.error instanceof Error ? reviewerActionMut.error.message : "Action failed"}
               </p>
             )}
             <div className="flex justify-end gap-2">
-              <button
-                type="button"
-                onClick={() => setConfirmOpen(false)}
-                className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700"
-              >
+              <button type="button" onClick={() => setConfirmOpen(false)} className="btn-glass px-4 py-2 text-sm">
                 Cancel
               </button>
               <button
                 type="button"
                 disabled={reviewerActionMut.isPending}
                 onClick={() => reviewerActionMut.mutate()}
-                className="rounded-lg bg-brand-600 text-white px-4 py-2 text-sm font-semibold"
+                className="btn-luminous px-4 py-2 text-sm"
               >
                 {reviewerActionMut.isPending ? "Saving..." : "Confirm"}
               </button>
@@ -901,33 +897,29 @@ export const ClaimWorkspacePage: React.FC = () => {
 
       {/* Field Correction Dialog */}
       {editingField && (
-        <div role="dialog" aria-modal="true" className="fixed inset-0 bg-slate-900/50 flex items-center justify-center p-4 z-50">
-          <div className="bg-white rounded-xl max-w-md w-full p-6 space-y-4 shadow-xl">
-            <h3 className="font-semibold text-slate-900">Correct Field: {editingField.name}</h3>
+        <div role="dialog" aria-modal="true" className="fixed inset-0 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4 z-50">
+          <div className="glass-panel bg-white/95 max-w-md w-full p-6 space-y-4 shadow-2xl">
+            <h3 className="font-bold text-slate-900">Correct Field: {editingField.name}</h3>
             <input
               value={editingField.value}
               onChange={(e) => setEditingField({ ...editingField, value: e.target.value })}
-              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+              className="w-full glass-input px-3 py-2 text-sm"
             />
             <input
               value={correctionReason}
               onChange={(e) => setCorrectionReason(e.target.value)}
               placeholder="Reason for manual correction (required)..."
-              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+              className="w-full glass-input px-3 py-2 text-sm"
             />
             <div className="flex justify-end gap-2">
-              <button
-                type="button"
-                onClick={() => setEditingField(null)}
-                className="rounded-lg border border-slate-300 px-4 py-2 text-sm"
-              >
+              <button type="button" onClick={() => setEditingField(null)} className="btn-glass px-4 py-2 text-sm">
                 Cancel
               </button>
               <button
                 type="button"
                 disabled={correctionReason.trim().length < 3 || correctFieldMut.isPending}
                 onClick={() => correctFieldMut.mutate()}
-                className="rounded-lg bg-brand-600 text-white px-4 py-2 text-sm font-semibold disabled:opacity-40"
+                className="btn-luminous px-4 py-2 text-sm disabled:opacity-40"
               >
                 Save Correction
               </button>
