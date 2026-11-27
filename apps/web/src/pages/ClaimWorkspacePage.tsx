@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useParams } from "react-router-dom";
 import {
@@ -6,15 +6,18 @@ import {
   CheckCircle2,
   Clock,
   Edit3,
+  Eye,
   FileText,
   RefreshCw,
   ShieldAlert,
+  ShieldCheck,
   UploadCloud,
 } from "lucide-react";
-import { apiRequest, ClaimDetail, formatDateTime, formatINR } from "../api/client";
+import { apiRequest, ClaimDetail, fetchAuthorizedFileUrl, formatDateTime, formatINR } from "../api/client";
 import { useAuth } from "../context/AuthContext";
 import { SpotlightCard } from "../components/SpotlightCard";
 import { ConfidenceMeter, StatusBadge } from "../components/StatusBadge";
+import { VoiceAssistantWidget } from "../components/VoiceAssistantWidget";
 
 type WorkspaceTab = "overview" | "extraction" | "policy" | "anomalies" | "timeline" | "audit";
 
@@ -140,6 +143,46 @@ export const ClaimWorkspacePage: React.FC = () => {
       refresh();
     },
   });
+
+  const coverageCheckMut = useMutation({
+    mutationFn: () => apiRequest(`/claims/${claimId}/coverage-check`, { method: "POST" }),
+    onSuccess: () => {
+      setActionFeedback("Policy coverage check executed against attached clauses.");
+      refresh();
+    },
+  });
+
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const currentDocs = detailQuery.data?.documents || [];
+  const resolvedActiveDoc =
+    currentDocs.find((d) => d.original_filename === selectedDocName) || currentDocs[0] || null;
+
+  useEffect(() => {
+    let revoked = false;
+    let objectUrl: string | null = null;
+    if (
+      resolvedActiveDoc &&
+      resolvedActiveDoc.content_type.startsWith("image/") &&
+      activeTab === "extraction"
+    ) {
+      fetchAuthorizedFileUrl(`/claims/${claimId}/documents/${resolvedActiveDoc.id}/file`)
+        .then((url) => {
+          if (revoked) {
+            URL.revokeObjectURL(url);
+          } else {
+            objectUrl = url;
+            setPreviewUrl(url);
+          }
+        })
+        .catch(() => setPreviewUrl(null));
+    } else {
+      setPreviewUrl(null);
+    }
+    return () => {
+      revoked = true;
+      if (objectUrl) URL.revokeObjectURL(objectUrl);
+    };
+  }, [claimId, resolvedActiveDoc?.id, resolvedActiveDoc?.content_type, activeTab]);
 
   if (detailQuery.isLoading) {
     return <SpotlightCard interactive={false} className="p-8 text-sm text-slate-500">Loading claim workspace...</SpotlightCard>;
@@ -584,6 +627,8 @@ export const ClaimWorkspacePage: React.FC = () => {
                 </div>
               </SpotlightCard>
             )}
+
+            <VoiceAssistantWidget claimId={claim.id} claimNumber={claim.claim_number} />
           </div>
         </div>
       )}
@@ -658,12 +703,74 @@ export const ClaimWorkspacePage: React.FC = () => {
               </select>
             </div>
             {activeDoc ? (
-              <div className="p-4 space-y-3 flex-1 overflow-y-auto max-h-[560px]">
-                <div className="flex flex-wrap gap-3 text-xs text-slate-600">
+              <div className="p-4 space-y-3 flex-1 overflow-y-auto max-h-[600px]">
+                <div className="flex flex-wrap items-center gap-3 text-xs text-slate-600">
                   <span>OCR Confidence: <strong className="font-mono">{Math.round(activeDoc.ocr_confidence * 100)}%</strong></span>
                   <span>Pages: <strong>{activeDoc.page_count}</strong></span>
                   <span>Signature: <strong>{activeDoc.has_signature ? "Present" : "Missing / Unclear"}</strong></span>
+                  {activeDoc.vision_metadata?.provider_name && (
+                    <span className="inline-flex items-center gap-1 rounded-full bg-teal-500/15 border border-teal-500/25 px-2.5 py-0.5 font-mono text-[11px] font-bold text-teal-900">
+                      <Eye className="h-3 w-3" /> {activeDoc.vision_metadata.provider_name}
+                      {activeDoc.vision_metadata.handwriting_detected ? " · Handwritten Rx" : ""}
+                    </span>
+                  )}
                 </div>
+
+                {previewUrl && (
+                  <div className="rounded-xl overflow-hidden border border-slate-200 bg-white p-2">
+                    <img
+                      src={previewUrl}
+                      alt={activeDoc.original_filename}
+                      className="max-h-56 w-full object-contain rounded-lg"
+                    />
+                  </div>
+                )}
+
+                {activeDoc.vision_metadata?.legibility_warnings &&
+                  activeDoc.vision_metadata.legibility_warnings.length > 0 && (
+                    <div className="rounded-xl bg-amber-500/15 border border-amber-500/30 p-3 text-xs text-amber-950 space-y-1">
+                      <div className="font-bold">Vision Agent Legibility Warnings</div>
+                      <ul className="list-disc pl-4 space-y-0.5">
+                        {activeDoc.vision_metadata.legibility_warnings.map((w) => (
+                          <li key={w}>{w}</li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+
+                {activeDoc.vision_metadata?.prescription_items &&
+                  activeDoc.vision_metadata.prescription_items.length > 0 && (
+                    <div className="rounded-xl border border-teal-500/25 bg-teal-500/[0.05] p-3 space-y-2">
+                      <div className="text-xs font-bold text-teal-950">
+                        Vision-Extracted Prescription Medications
+                      </div>
+                      <table className="min-w-full text-[11px]">
+                        <thead>
+                          <tr className="text-left text-slate-500 border-b border-teal-500/20">
+                            <th className="py-1 pr-2">Medication</th>
+                            <th className="py-1 pr-2">Dosage</th>
+                            <th className="py-1 pr-2">Freq</th>
+                            <th className="py-1 pr-2">Duration</th>
+                            <th className="py-1">Legibility</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-teal-500/10">
+                          {activeDoc.vision_metadata.prescription_items.map((rx, idx) => (
+                            <tr key={`${rx.medication}-${idx}`}>
+                              <td className="py-1 pr-2 font-bold text-slate-900">{rx.medication}</td>
+                              <td className="py-1 pr-2">{rx.dosage}</td>
+                              <td className="py-1 pr-2">{rx.frequency}</td>
+                              <td className="py-1 pr-2">{rx.duration}</td>
+                              <td className="py-1 font-mono font-bold text-teal-800">
+                                {Math.round(rx.legibility_confidence * 100)}%
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
+
                 {highlightedSnippet && (
                   <div className="rounded-xl bg-amber-500/15 border border-amber-500/30 p-3 text-xs text-amber-950">
                     <strong>Cited Snippet:</strong> {highlightedSnippet}
@@ -682,30 +789,63 @@ export const ClaimWorkspacePage: React.FC = () => {
 
       {/* TAB 3: Policy Coverage & Citations */}
       {activeTab === "policy" && (
-        <SpotlightCard interactive={false} className="divide-y divide-slate-200/60">
-          {coverage_evaluations.map((ev) => (
-            <div key={ev.id} className="p-5 space-y-2.5 transition-colors hover:bg-white/70">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex items-center gap-2.5">
-                  <StatusBadge value={ev.result} />
-                  <h3 className="text-sm font-bold text-slate-900">{ev.rule_name}</h3>
-                </div>
-                <span className="text-xs font-mono font-semibold text-teal-800 bg-teal-500/10 px-2.5 py-1 rounded-full border border-teal-500/20 inline-flex items-center gap-1">
-                  <BookOpen className="h-3 w-3" /> {ev.clause_id} {ev.policy_page_number ? `(Page ${ev.policy_page_number})` : ""}
-                </span>
-              </div>
-              <p className="text-sm text-slate-700">{ev.explanation}</p>
-              <blockquote className="rounded-xl bg-white/75 border-l-4 border-teal-600 p-3.5 text-xs text-slate-700 italic">
-                &ldquo;{ev.clause_text}&rdquo;
-              </blockquote>
-              <div className="text-xs text-slate-500 flex flex-wrap gap-4">
-                <span>Evidence: {ev.claim_evidence}</span>
-                <span className="font-mono">Confidence: {Math.round(ev.confidence * 100)}%</span>
-                {ev.human_review_required && <span className="text-amber-800 font-bold">Human Review Required</span>}
-              </div>
+        <div className="space-y-4">
+          <SpotlightCard interactive={false} className="p-4 flex flex-wrap items-center justify-between gap-4">
+            <div className="flex flex-wrap items-center gap-3 text-xs">
+              <span className="font-bold text-slate-800 flex items-center gap-1.5">
+                <ShieldCheck className="h-4 w-4 text-teal-700" /> Policy Coverage Scorecard:
+              </span>
+              <span className="rounded-full bg-emerald-500/15 text-emerald-900 px-2.5 py-0.5 font-bold">
+                PASS: {coverage_evaluations.filter((e) => e.result === "PASS").length}
+              </span>
+              <span className="rounded-full bg-amber-500/15 text-amber-950 px-2.5 py-0.5 font-bold">
+                WARNING: {coverage_evaluations.filter((e) => e.result === "WARNING").length}
+              </span>
+              <span className="rounded-full bg-rose-500/15 text-rose-900 px-2.5 py-0.5 font-bold">
+                FAIL: {coverage_evaluations.filter((e) => e.result === "FAIL").length}
+              </span>
+              <span className="rounded-full bg-violet-500/15 text-violet-900 px-2.5 py-0.5 font-bold">
+                UNKNOWN: {coverage_evaluations.filter((e) => e.result === "UNKNOWN").length}
+              </span>
             </div>
-          ))}
-        </SpotlightCard>
+            {canEdit && (
+              <button
+                type="button"
+                disabled={coverageCheckMut.isPending}
+                onClick={() => coverageCheckMut.mutate()}
+                className="btn-luminous px-4 py-2 text-xs inline-flex items-center gap-1.5 disabled:opacity-50"
+              >
+                <RefreshCw className={`h-3.5 w-3.5 ${coverageCheckMut.isPending ? "animate-spin" : ""}`} />
+                {coverageCheckMut.isPending ? "Checking..." : "Run Policy Coverage Check"}
+              </button>
+            )}
+          </SpotlightCard>
+
+          <SpotlightCard interactive={false} className="divide-y divide-slate-200/60">
+            {coverage_evaluations.map((ev) => (
+              <div key={ev.id} className="p-5 space-y-2.5 transition-colors hover:bg-white/70">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2.5">
+                    <StatusBadge value={ev.result} />
+                    <h3 className="text-sm font-bold text-slate-900">{ev.rule_name}</h3>
+                  </div>
+                  <span className="text-xs font-mono font-semibold text-teal-800 bg-teal-500/10 px-2.5 py-1 rounded-full border border-teal-500/20 inline-flex items-center gap-1">
+                    <BookOpen className="h-3 w-3" /> {ev.clause_id} {ev.policy_page_number ? `(Page ${ev.policy_page_number})` : ""}
+                  </span>
+                </div>
+                <p className="text-sm text-slate-700">{ev.explanation}</p>
+                <blockquote className="rounded-xl bg-white/75 border-l-4 border-teal-600 p-3.5 text-xs text-slate-700 italic">
+                  &ldquo;{ev.clause_text}&rdquo;
+                </blockquote>
+                <div className="text-xs text-slate-500 flex flex-wrap gap-4">
+                  <span>Evidence: {ev.claim_evidence}</span>
+                  <span className="font-mono">Confidence: {Math.round(ev.confidence * 100)}%</span>
+                  {ev.human_review_required && <span className="text-amber-800 font-bold">Human Review Required</span>}
+                </div>
+              </div>
+            ))}
+          </SpotlightCard>
+        </div>
       )}
 
       {/* TAB 4: Anomalies & Itemized Bills */}

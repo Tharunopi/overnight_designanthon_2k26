@@ -3,6 +3,7 @@ import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { StatusBadge, ConfidenceMeter } from "../components/StatusBadge";
+import { VoiceAssistantWidget } from "../components/VoiceAssistantWidget";
 import { LoginPage } from "../pages/LoginPage";
 import { AuthProvider } from "../context/AuthContext";
 import { AppRoutes } from "../App";
@@ -196,9 +197,10 @@ describe("Claims Copilot Frontend Core Tests", () => {
       expect(screen.getByText("CLM-2026-1001")).toBeInTheDocument();
     });
 
-    // Open Policy Coverage tab and check exact clause citation
+    // Open Policy Coverage tab and check exact clause citation + coverage scorecard
     fireEvent.click(screen.getByRole("button", { name: /policy coverage/i }));
     expect(screen.getByText(/POL-2026-SEC-3.1/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /run policy coverage check/i })).toBeInTheDocument();
 
     // Open Journey Timeline tab
     fireEvent.click(screen.getByRole("button", { name: /journey timeline/i }));
@@ -208,5 +210,39 @@ describe("Claims Copilot Frontend Core Tests", () => {
     fireEvent.click(screen.getByRole("button", { name: /overview & reviewer decision/i }));
     fireEvent.click(screen.getByRole("button", { name: /submit approve/i }));
     expect(screen.getByRole("dialog")).toBeInTheDocument();
+  });
+
+  it("submits multilingual voice query and displays cited clauses", async () => {
+    localStorage.setItem("claims_copilot_token", "mock-jwt-token");
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () =>
+        new Response(
+          JSON.stringify({
+            claim_id: "c-1",
+            claim_number: "CLM-2026-1001",
+            transcript: "What is covered?",
+            language: "hi",
+            tts_locale: "hi-IN",
+            intent: "COVERAGE_BREAKDOWN",
+            answer_text: "दावा CLM-2026-1001 के लिए पॉलिसी नियम जांच पूरी हुई।",
+            cited_clauses: ["POL-2026-SEC-3.1"],
+            provider_name: "mock-voice",
+            disclaimer: "Preliminary only.",
+          }),
+          { status: 200 }
+        )
+      )
+    );
+
+    wrapWithProviders(<VoiceAssistantWidget claimId="c-1" claimNumber="CLM-2026-1001" />);
+    fireEvent.change(screen.getByLabelText(/voice assistant language/i), { target: { value: "hi" } });
+    fireEvent.change(screen.getByLabelText(/voice query text/i), { target: { value: "What is covered?" } });
+    fireEvent.click(screen.getByRole("button", { name: /^ask$/i }));
+
+    await waitFor(() => {
+      expect(screen.getByText(/COVERAGE_BREAKDOWN/)).toBeInTheDocument();
+      expect(screen.getByText(/POL-2026-SEC-3\.1/)).toBeInTheDocument();
+    });
   });
 });

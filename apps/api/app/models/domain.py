@@ -210,6 +210,7 @@ class ClaimDocument(Base):
     ocr_required: Mapped[bool] = mapped_column(Boolean, default=False)
     extraction_status: Mapped[str] = mapped_column(String(40), default="PENDING")
     extracted_text: Mapped[str] = mapped_column(Text, default="")
+    vision_metadata: Mapped[Optional[Dict[str, Any]]] = mapped_column(JSON, default=dict, nullable=True)
     has_signature: Mapped[bool] = mapped_column(Boolean, default=True)
     ocr_confidence: Mapped[float] = mapped_column(Float, default=0.95)
     uploaded_by_id: Mapped[Optional[str]] = mapped_column(ForeignKey("users.id"), nullable=True)

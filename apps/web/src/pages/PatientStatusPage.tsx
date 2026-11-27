@@ -4,6 +4,7 @@ import { CheckCircle2, Globe2, HelpCircle, ShieldAlert } from "lucide-react";
 import { apiRequest, ClaimSummary, formatINR } from "../api/client";
 import { SpotlightCard } from "../components/SpotlightCard";
 import { StatusBadge } from "../components/StatusBadge";
+import { VoiceAssistantWidget } from "../components/VoiceAssistantWidget";
 
 interface PatientViewData {
   claim_number: string;
@@ -163,6 +164,12 @@ export const PatientStatusPage: React.FC = () => {
           </SpotlightCard>
 
           <p className="text-xs text-slate-500 italic">{view.disclaimer}</p>
+
+          <VoiceAssistantWidget
+            claimId={activeId}
+            claimNumber={view.claim_number}
+            defaultLanguage={lang}
+          />
         </div>
       )}
     </div>

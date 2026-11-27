@@ -42,19 +42,30 @@ from app.models.domain import (
 from app.services.extraction import extract_document_text
 from app.services.processor import run_claim_pipeline
 from app.services.storage import get_storage_backend
+from app.services.vision_agent import get_vision_agent
 
 
-def _create_synthetic_scan_png(text_lines: List[str], ocr_text: str, conf: str = "0.48") -> bytes:
-    img = Image.new("RGB", (680, 320), color=(246, 245, 240))
+def _create_synthetic_scan_png(
+    text_lines: List[str],
+    ocr_text: str,
+    conf: str = "0.48",
+    has_signature: str = "false",
+    handwriting: bool = False,
+) -> bytes:
+    bg = (252, 250, 242) if handwriting else (246, 245, 240)
+    ink = (30, 58, 138) if handwriting else (55, 65, 81)
+    img = Image.new("RGB", (680, 320), color=bg)
     draw = ImageDraw.Draw(img)
     y = 24
     for line in text_lines:
-        draw.text((24, y), line, fill=(55, 65, 81))
+        draw.text((24, y), line, fill=ink)
         y += 28
     meta = PngImagePlugin.PngInfo()
     meta.add_text("ocr_text", ocr_text)
     meta.add_text("ocr_confidence", conf)
-    meta.add_text("has_signature", "false")
+    meta.add_text("has_signature", has_signature)
+    if handwriting:
+        meta.add_text("handwriting_detected", "true")
     buf = io.BytesIO()
     img.save(buf, format="PNG", pnginfo=meta)
     return buf.getvalue()
@@ -71,7 +82,17 @@ def _attach_doc(
 ) -> ClaimDocument:
     storage = get_storage_backend()
     stored_name, storage_path = storage.save_bytes(claim.id, filename, raw_bytes)
-    text, pages, ocr_req, ocr_conf, has_sig = extract_document_text(raw_bytes, filename)
+    vision_meta: Dict[str, Any] = {}
+    if filename.lower().endswith((".png", ".jpg", ".jpeg")):
+        vres = get_vision_agent().analyze_document(raw_bytes, filename, doc_type)
+        text = vres.raw_transcription
+        pages = 1
+        ocr_req = True
+        ocr_conf = vres.ocr_confidence
+        has_sig = vres.has_signature
+        vision_meta = vres.model_dump(mode="json")
+    else:
+        text, pages, ocr_req, ocr_conf, has_sig = extract_document_text(raw_bytes, filename)
     doc = ClaimDocument(
         claim_id=claim.id,
         document_type=doc_type,
@@ -84,6 +105,7 @@ def _attach_doc(
         ocr_required=ocr_req,
         extraction_status="COMPLETED" if text.strip() else "EMPTY_OR_UNREADABLE",
         extracted_text=text,
+        vision_metadata=vision_meta,
         has_signature=has_sig,
         ocr_confidence=ocr_conf,
         uploaded_by_id=uploaded_by.id,
@@ -877,11 +899,46 @@ def seed_database(db: Session, reset: bool = False) -> Dict[str, Any]:
             )
 
         if sc.get("include_rx"):
-            rx_bytes = (
-                f"SYNTHETIC DEMO PRESCRIPTION\nPatient Name: {sc['patient'].full_name}\n"
-                f"Diagnosis: {sc['diag']}\nAdvised: {sc['proc']}\nTreating Physician: {sc['physician']}\nSigned."
-            ).encode()
-            _attach_doc(db, claim, "PRESCRIPTION", f"{sc['num']}_prescription.txt", rx_bytes, u_hospital)
+            if sc["num"] in {"CLM-2026-1001", "CLM-2026-1011"}:
+                rx_conf = "0.61" if sc.get("low_conf_scan") else "0.89"
+                rx_text = (
+                    f"SYNTHETIC HANDWRITTEN PRESCRIPTION\n"
+                    f"Patient Name: {sc['patient'].full_name}\n"
+                    f"Diagnosis: {sc['diag']}\n"
+                    f"Treating Physician: {sc['physician']}\n"
+                    f"RX | Tab. Cefuroxime | 500mg | BD | 5 days\n"
+                    f"RX | Tab. Pantoprazole | 40mg | OD | 7 days\n"
+                    f"Doctor Signature: Signed"
+                )
+                rx_png = _create_synthetic_scan_png(
+                    [
+                        "Rx  SYNTHETIC HANDWRITTEN PRESCRIPTION (DEMO)",
+                        f"Patient: {sc['patient'].full_name}",
+                        f"Dx: {sc['diag']}",
+                        "1. Tab. Cefuroxime 500mg  BD x 5 days",
+                        "2. Tab. Pantoprazole 40mg OD x 7 days",
+                        f"Dr. {sc['physician']}  [Signed]",
+                    ],
+                    ocr_text=rx_text,
+                    conf=rx_conf,
+                    has_signature="true",
+                    handwriting=True,
+                )
+                _attach_doc(
+                    db,
+                    claim,
+                    "PRESCRIPTION",
+                    f"{sc['num']}_handwritten_rx.png",
+                    rx_png,
+                    u_hospital,
+                    content_type="image/png",
+                )
+            else:
+                rx_bytes = (
+                    f"SYNTHETIC DEMO PRESCRIPTION\nPatient Name: {sc['patient'].full_name}\n"
+                    f"Diagnosis: {sc['diag']}\nAdvised: {sc['proc']}\nTreating Physician: {sc['physician']}\nSigned."
+                ).encode()
+                _attach_doc(db, claim, "PRESCRIPTION", f"{sc['num']}_prescription.txt", rx_bytes, u_hospital)
 
         if sc.get("include_diag"):
             diag_bytes = (

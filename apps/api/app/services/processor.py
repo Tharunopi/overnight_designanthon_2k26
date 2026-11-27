@@ -1,8 +1,10 @@
 from __future__ import annotations
 
 import time
+from datetime import date
 from decimal import Decimal
-from typing import Any, Dict, List, Optional, Protocol
+from pathlib import Path
+from typing import Any, Dict, List, Optional, Protocol, Tuple
 
 from sqlalchemy.orm import Session
 
@@ -21,6 +23,8 @@ from app.models.domain import (
     Hospital,
     Patient,
     Policy,
+    PolicyClause,
+    PolicyRule,
     ReviewTask,
     User,
 )
@@ -31,7 +35,11 @@ from app.services.extraction import (
     get_ai_provider,
     parse_iso_date,
 )
-from app.services.policy_engine import evaluate_policy_coverage
+from app.services.policy_engine import (
+    CoverageSummaryTotals,
+    evaluate_policy_coverage,
+    parse_uploaded_policy_clauses,
+)
 from app.services.recommendation import build_explainable_assessment
 from app.services.state_machine import (
     create_notification,
@@ -39,6 +47,7 @@ from app.services.state_machine import (
     transition_claim_status,
 )
 from app.services.storage import get_storage_backend
+from app.services.vision_agent import get_vision_agent
 
 logger = get_logger(__name__)
 
@@ -81,21 +90,39 @@ def run_claim_pipeline(db: Session, claim_id: str, actor: Optional[User] = None)
             pending_action="Extracting text and normalizing claim fields",
         )
 
-    # 1. Extract text/OCR from any pending or all documents
+    # 1. Extract text/OCR + Vision Agent analysis for images & scanned documents
     doc_dicts: List[Dict[str, Any]] = []
+    vision_agent = get_vision_agent()
+    vision_rx_fields: List[Dict[str, Any]] = []
+    vision_bill_lines: List[Any] = []
+
     for doc in documents:
-        if not doc.extracted_text and doc.storage_path:
+        ext = Path(doc.original_filename).suffix.lower()
+        is_image_or_scan = ext in {".png", ".jpg", ".jpeg"} or (
+            ext == ".pdf" and (doc.ocr_required or "scan" in doc.original_filename.lower())
+        )
+        if doc.storage_path and (not doc.extracted_text or (is_image_or_scan and not doc.vision_metadata)):
             try:
                 raw_bytes = storage.read_bytes(doc.storage_path)
-                text, pages, ocr_req, ocr_conf, has_sig = extract_document_text(
-                    raw_bytes, doc.original_filename
-                )
-                doc.extracted_text = text
-                doc.page_count = pages
-                doc.ocr_required = ocr_req
-                doc.ocr_confidence = ocr_conf
-                doc.has_signature = has_sig
-                doc.extraction_status = "COMPLETED" if text.strip() else "EMPTY_OR_UNREADABLE"
+                if is_image_or_scan:
+                    vres = vision_agent.analyze_document(raw_bytes, doc.original_filename, doc.document_type)
+                    doc.extracted_text = vres.raw_transcription
+                    doc.page_count = 1
+                    doc.ocr_required = True
+                    doc.ocr_confidence = vres.ocr_confidence
+                    doc.has_signature = vres.has_signature
+                    doc.vision_metadata = vres.model_dump(mode="json")
+                    doc.extraction_status = "COMPLETED" if vres.raw_transcription.strip() else "EMPTY_OR_UNREADABLE"
+                else:
+                    text, pages, ocr_req, ocr_conf, has_sig = extract_document_text(
+                        raw_bytes, doc.original_filename
+                    )
+                    doc.extracted_text = text
+                    doc.page_count = pages
+                    doc.ocr_required = ocr_req
+                    doc.ocr_confidence = ocr_conf
+                    doc.has_signature = has_sig
+                    doc.extraction_status = "COMPLETED" if text.strip() else "EMPTY_OR_UNREADABLE"
             except Exception as exc:
                 doc.extraction_status = "FAILED"
                 logger.warning(
@@ -104,6 +131,25 @@ def run_claim_pipeline(db: Session, claim_id: str, actor: Optional[User] = None)
                 )
         else:
             doc.extraction_status = "COMPLETED" if (doc.extracted_text or "").strip() else "EMPTY_OR_UNREADABLE"
+
+        vmeta = doc.vision_metadata or {}
+        if vmeta.get("prescription_items"):
+            meds = ", ".join(
+                f"{p.get('medication')} {p.get('dosage')} ({p.get('frequency')})"
+                for p in vmeta["prescription_items"]
+            )
+            vision_rx_fields.append(
+                {
+                    "field_name": "prescribed_medications",
+                    "normalized_value": meds,
+                    "source_document_id": doc.id,
+                    "source_document_name": doc.original_filename,
+                    "evidence_snippet": f"Vision ({vmeta.get('provider_name', 'mock-vision')}): {meds}"[:240],
+                    "confidence": float(vmeta.get("ocr_confidence", doc.ocr_confidence)),
+                }
+            )
+        if vmeta.get("bill_lines"):
+            vision_bill_lines.extend(vmeta["bill_lines"])
 
         doc_dicts.append(
             {
@@ -160,6 +206,22 @@ def run_claim_pipeline(db: Session, claim_id: str, actor: Optional[User] = None)
             )
         )
 
+    for vfield in vision_rx_fields:
+        if vfield["field_name"] in manual_fields:
+            continue
+        db.add(
+            ExtractedField(
+                claim_id=claim.id,
+                field_name=vfield["field_name"],
+                normalized_value=vfield["normalized_value"],
+                source_document_id=vfield["source_document_id"],
+                source_document_name=vfield["source_document_name"],
+                page_number=1,
+                evidence_snippet=vfield["evidence_snippet"],
+                confidence=vfield["confidence"],
+            )
+        )
+
     # Update normalized claim fields if not already overridden manually
     if "admission_date" not in manual_fields and payload.admission_date:
         parsed_adm = parse_iso_date(payload.admission_date)
@@ -184,7 +246,7 @@ def run_claim_pipeline(db: Session, claim_id: str, actor: Optional[User] = None)
     if payload.claimed_amount is not None and (claim.claimed_amount or Decimal("0.00")) == Decimal("0.00"):
         claim.claimed_amount = payload.claimed_amount
 
-    # Match policy if extracted policy_number exists
+    # Match policy if extracted policy_number exists, or ingest uploaded POLICY_DOCUMENT clauses
     policy: Optional[Policy] = db.get(Policy, claim.policy_id) if claim.policy_id else None
     if policy is None and payload.policy_number:
         policy = (
@@ -194,6 +256,55 @@ def run_claim_pipeline(db: Session, claim_id: str, actor: Optional[User] = None)
         )
         if policy:
             claim.policy_id = policy.id
+
+    uploaded_policy_docs = [d for d in documents if d.document_type == "POLICY_DOCUMENT"]
+    for pdoc in uploaded_policy_docs:
+        parsed_clauses = parse_uploaded_policy_clauses(pdoc.extracted_text or "")
+        if not parsed_clauses:
+            continue
+        if policy is None:
+            pol_num = payload.policy_number or f"POL-UPL-{claim.claim_number}"
+            policy = Policy(
+                policy_number=pol_num,
+                policy_code="UPLOADED-POLICY",
+                plan_name=f"Uploaded Policy ({pdoc.original_filename})",
+                insurer_id=claim.insurer_id,
+                patient_id=claim.patient_id,
+                inception_date=date(2024, 1, 1),
+                effective_from=date(2026, 1, 1),
+                effective_to=date(2027, 12, 31),
+                sum_insured=Decimal("500000.00"),
+                remaining_coverage=Decimal("500000.00"),
+                annual_deductible=Decimal("5000.00"),
+                deductible_remaining=Decimal("5000.00"),
+                copay_percent=Decimal("10.00"),
+                room_rent_daily_limit=Decimal("5000.00"),
+                is_active=True,
+            )
+            db.add(policy)
+            db.flush()
+            claim.policy_id = policy.id
+            for r_code, r_name, r_type, c_id in [
+                ("POLICY_ACTIVE_DATES", "Policy Effective Date Check", "DATE_RANGE", parsed_clauses[0]["clause_id"]),
+                ("NETWORK_HOSPITAL_CHECK", "Network Hospital Eligibility", "NETWORK_REQUIREMENT", parsed_clauses[0]["clause_id"]),
+                ("COST_SHARE_CALCULATION", "Deductible & Co-Payment Application", "COST_SHARE", parsed_clauses[0]["clause_id"]),
+            ]:
+                db.add(
+                    PolicyRule(
+                        policy_id=policy.id,
+                        rule_code=r_code,
+                        rule_name=r_name,
+                        rule_type=r_type,
+                        clause_id=c_id,
+                        config={},
+                        is_enabled=True,
+                    )
+                )
+        existing_cids = {c.clause_id for c in policy.clauses}
+        for pc in parsed_clauses:
+            if pc["clause_id"] not in existing_cids:
+                db.add(PolicyClause(policy_id=policy.id, **pc))
+        db.flush()
 
     # Replace auto-parsed bills if bill lines were extracted and no bills exist yet
     existing_bills = db.query(Bill).filter(Bill.claim_id == claim.id).all()
@@ -472,6 +583,68 @@ class InProcessJobRunner:
     ) -> Dict[str, Any]:
         claim = run_claim_pipeline(db, claim_id, actor=actor)
         return {"job_status": "COMPLETED", "claim_id": claim.id, "claim_status": claim.status}
+
+
+def run_coverage_check_for_claim(
+    db: Session, claim_id: str, actor: Optional[User] = None
+) -> Tuple[List[CoverageEvaluation], CoverageSummaryTotals]:
+    """Run deterministic policy coverage check standalone and persist updated citations."""
+    claim = db.get(Claim, claim_id)
+    if not claim:
+        raise ValueError(f"Claim {claim_id} not found")
+    hospital = db.get(Hospital, claim.hospital_id)
+    if not hospital:
+        raise ValueError("Claim missing hospital reference")
+    policy = db.get(Policy, claim.policy_id) if claim.policy_id else None
+    all_lines = (
+        db.query(BillLine)
+        .join(Bill, BillLine.bill_id == Bill.id)
+        .filter(Bill.claim_id == claim.id)
+        .order_by(BillLine.line_number.asc())
+        .all()
+    )
+    guidelines = db.query(ClinicalGuideline).all()
+
+    db.query(CoverageEvaluation).filter(CoverageEvaluation.claim_id == claim.id).delete()
+    db.flush()
+
+    cov_items, totals = evaluate_policy_coverage(claim, hospital, policy, all_lines, guidelines)
+    saved: List[CoverageEvaluation] = []
+    for ev in cov_items:
+        row = CoverageEvaluation(
+            claim_id=claim.id,
+            rule_code=ev.rule_code,
+            rule_name=ev.rule_name,
+            result=ev.result,
+            explanation=ev.explanation,
+            clause_id=ev.clause_id,
+            clause_text=ev.clause_text,
+            policy_page_number=ev.policy_page_number,
+            claim_evidence=ev.claim_evidence,
+            confidence=ev.confidence,
+            calculation_details=ev.calculation_details,
+            human_review_required=ev.human_review_required,
+        )
+        db.add(row)
+        saved.append(row)
+
+    claim.estimated_insurer_pay = totals.estimated_insurer_pay
+    claim.estimated_patient_pay = totals.estimated_patient_pay
+    record_audit_event(
+        db,
+        actor_id=actor.id if actor else None,
+        actor_name=actor.full_name if actor else "Policy Coverage Engine",
+        actor_role=actor.role if actor else "system",
+        event_type="COVERAGE_CHECK_EXECUTED",
+        claim_id=claim.id,
+        new_state=f"{len(saved)} rules evaluated",
+        reason="Deterministic policy coverage check executed",
+        metadata_json={"estimated_insurer_pay": str(totals.estimated_insurer_pay)},
+    )
+    db.commit()
+    for row in saved:
+        db.refresh(row)
+    return saved, totals
 
 
 def get_job_runner() -> InProcessJobRunner:

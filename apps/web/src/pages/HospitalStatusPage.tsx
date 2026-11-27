@@ -5,6 +5,7 @@ import { ArrowRight, Building2 } from "lucide-react";
 import { apiRequest, ClaimSummary, formatDateTime } from "../api/client";
 import { SpotlightCard } from "../components/SpotlightCard";
 import { StatusBadge } from "../components/StatusBadge";
+import { VoiceAssistantWidget } from "../components/VoiceAssistantWidget";
 
 interface HospitalViewData {
   claim_number: string;
@@ -182,6 +183,11 @@ export const HospitalStatusPage: React.FC = () => {
               )}
             </SpotlightCard>
           </div>
+
+          <VoiceAssistantWidget
+            claimId={activeId}
+            claimNumber={view.claim_number}
+          />
 
           <SpotlightCard interactive={false} className="p-5">
             <h2 className="text-sm font-bold text-slate-900 mb-3">Submission &amp; Status History</h2>

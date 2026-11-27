@@ -103,6 +103,7 @@ class ClaimDocumentOut(BaseModel):
     ocr_required: bool
     extraction_status: str
     extracted_text: str
+    vision_metadata: Dict[str, Any] = Field(default_factory=dict)
     has_signature: bool
     ocr_confidence: float
     uploaded_at: datetime
@@ -203,6 +204,24 @@ class AIRecommendationOut(BaseModel):
     patient_summary_en: str
     patient_summary_hi: str
     created_at: datetime
+
+
+class VoiceQueryRequest(BaseModel):
+    query_text: str = Field(min_length=1, max_length=1000)
+    language: str = "en"
+
+
+class VoiceQueryResponse(BaseModel):
+    claim_id: str
+    claim_number: str
+    transcript: str
+    language: str
+    tts_locale: str
+    intent: str
+    answer_text: str
+    cited_clauses: List[str] = Field(default_factory=list)
+    provider_name: str
+    disclaimer: str
 
 
 class ClaimQueryOut(BaseModel):

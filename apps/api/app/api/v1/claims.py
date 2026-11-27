@@ -3,9 +3,10 @@ from __future__ import annotations
 import math
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
+from pathlib import Path
 from typing import Any, Dict, Optional
 
-from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, UploadFile, status
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, Response, UploadFile, status
 from sqlalchemy.orm import Session
 
 from app.api.deps import assert_claim_access, get_current_user, require_roles
@@ -51,15 +52,19 @@ from app.schemas.claim import (
     ReviewerDecisionOut,
     StatusHistoryOut,
     StatusTransitionRequest,
+    VoiceQueryRequest,
+    VoiceQueryResponse,
 )
 from app.services.extraction import extract_document_text
-from app.services.processor import get_job_runner
+from app.services.processor import get_job_runner, run_coverage_check_for_claim
 from app.services.state_machine import (
     create_notification,
     record_audit_event,
     transition_claim_status,
 )
 from app.services.storage import get_storage_backend
+from app.services.vision_agent import get_vision_agent
+from app.services.voice_agent import get_voice_agent
 
 router = APIRouter(tags=["Claims & Workflow"])
 
@@ -378,6 +383,7 @@ def get_claim_detail(
                 ocr_required=d.ocr_required,
                 extraction_status=d.extraction_status,
                 extracted_text=d.extracted_text,
+                vision_metadata=d.vision_metadata or {},
                 has_signature=d.has_signature,
                 ocr_confidence=d.ocr_confidence,
                 uploaded_at=d.uploaded_at,
@@ -569,7 +575,19 @@ async def upload_claim_document(
     storage = get_storage_backend()
     stored_name, storage_path = storage.save_bytes(claim.id, filename, raw_bytes)
 
-    text, pages, ocr_req, ocr_conf, has_sig = extract_document_text(raw_bytes, filename)
+    ext = Path(filename).suffix.lower()
+    vision_meta: Dict[str, Any] = {}
+    if ext in {".png", ".jpg", ".jpeg"}:
+        vres = get_vision_agent().analyze_document(raw_bytes, filename, document_type)
+        text = vres.raw_transcription
+        pages = 1
+        ocr_req = True
+        ocr_conf = vres.ocr_confidence
+        has_sig = vres.has_signature
+        vision_meta = vres.model_dump(mode="json")
+    else:
+        text, pages, ocr_req, ocr_conf, has_sig = extract_document_text(raw_bytes, filename)
+
     doc = ClaimDocument(
         claim_id=claim.id,
         document_type=document_type.upper(),
@@ -582,6 +600,7 @@ async def upload_claim_document(
         ocr_required=ocr_req,
         extraction_status="COMPLETED" if text.strip() else "EMPTY_OR_UNREADABLE",
         extracted_text=text,
+        vision_metadata=vision_meta,
         has_signature=has_sig,
         ocr_confidence=ocr_conf,
         uploaded_by_id=current_user.id,
@@ -623,10 +642,150 @@ async def upload_claim_document(
         ocr_required=doc.ocr_required,
         extraction_status=doc.extraction_status,
         extracted_text=doc.extracted_text,
+        vision_metadata=doc.vision_metadata or {},
         has_signature=doc.has_signature,
         ocr_confidence=doc.ocr_confidence,
         uploaded_at=doc.uploaded_at,
     )
+
+
+@router.get("/claims/{claim_id}/documents/{doc_id}/file")
+def download_claim_document_file(
+    claim_id: str,
+    doc_id: str,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> Response:
+    claim = db.get(Claim, claim_id)
+    if not claim:
+        raise HTTPException(status_code=404, detail="Claim not found.")
+    assert_claim_access(current_user, claim)
+    doc = db.get(ClaimDocument, doc_id)
+    if not doc or doc.claim_id != claim.id:
+        raise HTTPException(status_code=404, detail="Document not found.")
+    raw_bytes = get_storage_backend().read_bytes(doc.storage_path)
+    return Response(content=raw_bytes, media_type=doc.content_type or "application/octet-stream")
+
+
+@router.post("/claims/{claim_id}/coverage-check")
+def run_policy_coverage_check(
+    claim_id: str,
+    current_user: User = Depends(require_roles(["hospital", "reviewer", "manager", "admin"])),
+    db: Session = Depends(get_db),
+) -> Dict[str, Any]:
+    claim = db.get(Claim, claim_id)
+    if not claim:
+        raise HTTPException(status_code=404, detail="Claim not found.")
+    assert_claim_access(current_user, claim)
+    evals, totals = run_coverage_check_for_claim(db, claim.id, actor=current_user)
+    return {
+        "claim_id": claim.id,
+        "claim_number": claim.claim_number,
+        "estimated_insurer_pay": str(totals.estimated_insurer_pay),
+        "estimated_patient_pay": str(totals.estimated_patient_pay),
+        "deductible_applied": str(totals.deductible_applied),
+        "copay_applied": str(totals.copay_applied),
+        "room_rent_excess_deduction": str(totals.room_rent_excess_deduction),
+        "sub_limit_deduction": str(totals.sub_limit_deduction),
+        "non_medical_deductions": str(totals.non_medical_deductions),
+        "evaluations": [
+            CoverageEvaluationOut(
+                id=e.id,
+                rule_code=e.rule_code,
+                rule_name=e.rule_name,
+                result=e.result,
+                explanation=e.explanation,
+                clause_id=e.clause_id,
+                clause_text=e.clause_text,
+                policy_page_number=e.policy_page_number,
+                claim_evidence=e.claim_evidence,
+                confidence=e.confidence,
+                calculation_details=e.calculation_details or {},
+                human_review_required=e.human_review_required,
+            ).model_dump()
+            for e in evals
+        ],
+    }
+
+
+@router.post("/claims/{claim_id}/voice-query", response_model=VoiceQueryResponse)
+def handle_voice_query(
+    claim_id: str,
+    payload: VoiceQueryRequest,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> VoiceQueryResponse:
+    claim = db.get(Claim, claim_id)
+    if not claim:
+        raise HTTPException(status_code=404, detail="Claim not found.")
+    assert_claim_access(current_user, claim)
+    evals = db.query(CoverageEvaluation).filter(CoverageEvaluation.claim_id == claim.id).all()
+    comp = db.query(CompletenessFinding).filter(CompletenessFinding.claim_id == claim.id).all()
+    queries = db.query(ClaimQuery).filter(ClaimQuery.claim_id == claim.id).all()
+    resp = get_voice_agent().answer_claim_query(
+        claim=claim,
+        evaluations=evals,
+        completeness=comp,
+        queries=queries,
+        query_text=payload.query_text,
+        language=payload.language,
+    )
+    record_audit_event(
+        db,
+        actor_id=current_user.id,
+        actor_name=current_user.full_name,
+        actor_role=current_user.role,
+        event_type="VOICE_QUERY_HANDLED",
+        claim_id=claim.id,
+        new_state=f"{resp.language}:{resp.intent}",
+        reason="Multilingual voice query answered",
+        metadata_json={"language": resp.language, "intent": resp.intent, "provider": resp.provider_name},
+    )
+    db.commit()
+    return resp
+
+
+@router.post("/claims/{claim_id}/voice-audio", response_model=VoiceQueryResponse)
+async def handle_voice_audio_query(
+    claim_id: str,
+    language: str = Form("en"),
+    query_text: str = Form("What is my claim status?"),
+    audio: Optional[UploadFile] = File(default=None),
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> VoiceQueryResponse:
+    claim = db.get(Claim, claim_id)
+    if not claim:
+        raise HTTPException(status_code=404, detail="Claim not found.")
+    assert_claim_access(current_user, claim)
+    audio_bytes = await audio.read() if audio else None
+    audio_mime = audio.content_type if audio else None
+    evals = db.query(CoverageEvaluation).filter(CoverageEvaluation.claim_id == claim.id).all()
+    comp = db.query(CompletenessFinding).filter(CompletenessFinding.claim_id == claim.id).all()
+    queries = db.query(ClaimQuery).filter(ClaimQuery.claim_id == claim.id).all()
+    resp = get_voice_agent().answer_claim_query(
+        claim=claim,
+        evaluations=evals,
+        completeness=comp,
+        queries=queries,
+        query_text=query_text,
+        language=language,
+        audio_bytes=audio_bytes,
+        audio_mime=audio_mime,
+    )
+    record_audit_event(
+        db,
+        actor_id=current_user.id,
+        actor_name=current_user.full_name,
+        actor_role=current_user.role,
+        event_type="VOICE_QUERY_HANDLED",
+        claim_id=claim.id,
+        new_state=f"{resp.language}:{resp.intent}",
+        reason="Multilingual audio/voice query answered",
+        metadata_json={"language": resp.language, "intent": resp.intent, "provider": resp.provider_name},
+    )
+    db.commit()
+    return resp
 
 
 @router.post("/claims/{claim_id}/process")

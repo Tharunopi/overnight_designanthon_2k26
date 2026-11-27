@@ -747,3 +747,52 @@ def evaluate_policy_coverage(
         estimated_patient_pay=patient_pay,
     )
     return evaluations, totals
+
+
+_CLAUSE_LINE_RE = re.compile(
+    r"CLAUSE\s*\|\s*(?P<cid>[^|\n]+)\|\s*(?:Page\s*)?(?P<page>\d+)?\s*\|\s*(?P<title>[^|\n]+)\|\s*(?P<text>[^\n]+)",
+    re.IGNORECASE,
+)
+
+
+def parse_uploaded_policy_clauses(raw_text: str) -> List[Dict[str, Any]]:
+    """Parse structured clauses from an uploaded POLICY_DOCUMENT (JSON or CLAUSE | ... lines)."""
+    import json
+
+    stripped = (raw_text or "").strip()
+    if not stripped:
+        return []
+    if stripped.startswith("{"):
+        try:
+            parsed = json.loads(stripped)
+            if isinstance(parsed, dict) and isinstance(parsed.get("clauses"), list):
+                out: List[Dict[str, Any]] = []
+                for c in parsed["clauses"]:
+                    if isinstance(c, dict) and c.get("clause_id") and c.get("clause_text"):
+                        out.append(
+                            {
+                                "clause_id": str(c["clause_id"]).strip(),
+                                "title": str(c.get("title", "Uploaded Policy Clause")).strip(),
+                                "section": str(c.get("section", "Uploaded Schedule")).strip(),
+                                "page_number": int(c["page_number"]) if c.get("page_number") else 1,
+                                "clause_text": str(c["clause_text"]).strip(),
+                                "keywords": list(c.get("keywords", [])),
+                            }
+                        )
+                return out
+        except (json.JSONDecodeError, ValueError, TypeError):
+            pass
+
+    results: List[Dict[str, Any]] = []
+    for match in _CLAUSE_LINE_RE.finditer(stripped):
+        results.append(
+            {
+                "clause_id": match.group("cid").strip(),
+                "title": match.group("title").strip(),
+                "section": "Uploaded Policy Document",
+                "page_number": int(match.group("page")) if match.group("page") else 1,
+                "clause_text": match.group("text").strip(),
+                "keywords": re.findall(r"[a-z0-9]{4,}", match.group("text").lower())[:8],
+            }
+        )
+    return results

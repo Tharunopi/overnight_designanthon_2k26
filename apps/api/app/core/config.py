@@ -34,6 +34,8 @@ class Settings(BaseSettings):
 
     ai_provider: str = "mock"
     ocr_provider: str = "mock"
+    vision_provider: str = "mock"
+    voice_provider: str = "mock"
     gemini_api_key: str = ""
     gemini_model: str = "gemini-2.5-flash"
 

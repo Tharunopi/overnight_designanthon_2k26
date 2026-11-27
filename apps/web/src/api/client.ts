@@ -61,6 +61,24 @@ export interface ClaimDetail {
     ocr_required: boolean;
     extraction_status: string;
     extracted_text: string;
+    vision_metadata?: {
+      provider_name?: string;
+      document_subtype?: string;
+      handwriting_detected?: boolean;
+      raw_transcription?: string;
+      ocr_confidence?: number;
+      has_signature?: boolean;
+      image_dimensions?: string;
+      legibility_warnings?: string[];
+      prescription_items?: Array<{
+        medication: string;
+        dosage: string;
+        frequency: string;
+        duration: string;
+        legibility_confidence: number;
+        notes?: string;
+      }>;
+    };
     has_signature: boolean;
     ocr_confidence: number;
     uploaded_at: string;
@@ -249,6 +267,29 @@ export async function apiRequest<T>(path: string, init: RequestInit = {}): Promi
     throw new Error(detail);
   }
   return res.json() as Promise<T>;
+}
+
+export interface VoiceQueryResponse {
+  claim_id: string;
+  claim_number: string;
+  transcript: string;
+  language: string;
+  tts_locale: string;
+  intent: string;
+  answer_text: string;
+  cited_clauses: string[];
+  provider_name: string;
+  disclaimer: string;
+}
+
+export async function fetchAuthorizedFileUrl(path: string): Promise<string> {
+  const token = getStoredToken();
+  const headers = new Headers();
+  if (token) headers.set("Authorization", `Bearer ${token}`);
+  const res = await fetch(`${API_BASE}${path}`, { headers });
+  if (!res.ok) throw new Error("Failed to load document preview");
+  const blob = await res.blob();
+  return URL.createObjectURL(blob);
 }
 
 export function formatINR(value: string | number | null | undefined): string {
