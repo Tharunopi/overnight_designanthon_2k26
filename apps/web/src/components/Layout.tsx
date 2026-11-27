@@ -11,8 +11,6 @@ import {
   LogOut,
   Menu,
   Settings,
-  ShieldAlert,
-  Sparkles,
   UserCheck,
   X,
 } from "lucide-react";
@@ -43,20 +41,6 @@ export const Layout: React.FC = () => {
 
   return (
     <div className="min-h-screen flex flex-col relative">
-      {/* Top Frosted Status Ribbon */}
-      <div className="sticky top-0 z-30 bg-slate-950/90 backdrop-blur-xl text-slate-100 text-xs px-4 py-2 border-b border-white/10 flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
-          <span className="inline-flex h-2 w-2 rounded-full bg-emerald-400 animate-pulse" />
-          <ShieldAlert className="h-3.5 w-3.5 text-amber-300 shrink-0" />
-          <span>
-            <strong className="text-white">DEMO WORKSPACE</strong> — Synthetic patient &amp; policy data · Mock AI/OCR · Human confirmation required for all claim decisions
-          </span>
-        </div>
-        <span className="inline-flex items-center gap-1 rounded-full bg-white/10 px-2.5 py-0.5 font-mono text-[11px] text-teal-200 border border-white/10">
-          <Sparkles className="h-3 w-3" /> v1.0.0-copilot
-        </span>
-      </div>
-
       <div className="flex flex-1">
         {/* Frosted Glass Sidebar */}
         <aside className="hidden md:flex md:w-72 md:flex-col p-4 pr-0">
