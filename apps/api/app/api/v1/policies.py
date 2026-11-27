@@ -64,6 +64,8 @@ def list_policy_clauses(
     policy = db.get(Policy, policy_id)
     if not policy:
         raise HTTPException(status_code=404, detail="Policy not found.")
+    if current_user.role == "patient" and policy.patient_id != current_user.patient_id:
+        raise HTTPException(status_code=403, detail="Not authorized to access this policy.")
     clauses = policy.clauses
     if q:
         matches = retrieve_policy_clauses([q], clauses, top_k=20)
@@ -91,6 +93,8 @@ def list_policy_rules(
     policy = db.get(Policy, policy_id)
     if not policy:
         raise HTTPException(status_code=404, detail="Policy not found.")
+    if current_user.role == "patient" and policy.patient_id != current_user.patient_id:
+        raise HTTPException(status_code=403, detail="Not authorized to access this policy.")
     return [
         {
             "id": r.id,

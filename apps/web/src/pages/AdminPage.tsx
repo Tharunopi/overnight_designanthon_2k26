@@ -8,6 +8,32 @@ export const AdminPage: React.FC = () => {
   const { user } = useAuth();
   const qc = useQueryClient();
   const [msg, setMsg] = useState<string | null>(null);
+  const [errMsg, setErrMsg] = useState<string | null>(null);
+  const [newEmail, setNewEmail] = useState("");
+  const [newName, setNewName] = useState("");
+  const [newRole, setNewRole] = useState("reviewer");
+  const [newPassword, setNewPassword] = useState("DemoPass@2026");
+
+  const createUserMut = useMutation({
+    mutationFn: () =>
+      apiRequest("/users", {
+        method: "POST",
+        body: JSON.stringify({
+          email: newEmail,
+          full_name: newName,
+          role: newRole,
+          password: newPassword,
+        }),
+      }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["admin-users"] });
+      setErrMsg(null);
+      setMsg(`Created demo user ${newEmail} (${newRole}).`);
+      setNewEmail("");
+      setNewName("");
+    },
+    onError: (err) => setErrMsg(err instanceof Error ? err.message : "Failed to create user"),
+  });
 
   const policiesQuery = useQuery({
     queryKey: ["admin-policies"],
@@ -91,6 +117,13 @@ export const AdminPage: React.FC = () => {
           {msg}
         </div>
       )}
+      {(errMsg || toggleRuleMut.error || resetSeedMut.error) && (
+        <div role="alert" className="rounded-lg bg-rose-50 border border-rose-200 px-4 py-2.5 text-sm text-rose-800">
+          {errMsg ||
+            (toggleRuleMut.error instanceof Error ? toggleRuleMut.error.message : null) ||
+            (resetSeedMut.error instanceof Error ? resetSeedMut.error.message : "Operation failed")}
+        </div>
+      )}
 
       {/* Policy Rules */}
       <div className="bg-white rounded-xl border border-slate-200 overflow-hidden">
@@ -156,6 +189,60 @@ export const AdminPage: React.FC = () => {
         <div className="px-5 py-3.5 border-b border-slate-200 text-sm font-semibold text-slate-900">
           Demo Users (Demo-Only Credentials)
         </div>
+        {user?.role === "admin" && (
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              createUserMut.mutate();
+            }}
+            className="p-4 border-b border-slate-100 bg-slate-50 grid grid-cols-1 sm:grid-cols-5 gap-2"
+          >
+            <input
+              type="text"
+              required
+              value={newName}
+              onChange={(e) => setNewName(e.target.value)}
+              placeholder="Full Name"
+              className="rounded border border-slate-300 bg-white px-2.5 py-1.5 text-xs"
+            />
+            <input
+              type="email"
+              required
+              value={newEmail}
+              onChange={(e) => setNewEmail(e.target.value)}
+              placeholder="email@claimscopilot.demo"
+              className="rounded border border-slate-300 bg-white px-2.5 py-1.5 text-xs"
+            />
+            <select
+              aria-label="New user role"
+              value={newRole}
+              onChange={(e) => setNewRole(e.target.value)}
+              className="rounded border border-slate-300 bg-white px-2.5 py-1.5 text-xs"
+            >
+              <option value="reviewer">Reviewer</option>
+              <option value="hospital">Hospital</option>
+              <option value="patient">Patient</option>
+              <option value="manager">Manager</option>
+              <option value="admin">Admin</option>
+            </select>
+            <input
+              type="password"
+              required
+              minLength={6}
+              value={newPassword}
+              onChange={(e) => setNewPassword(e.target.value)}
+              placeholder="Demo password"
+              className="rounded border border-slate-300 bg-white px-2.5 py-1.5 text-xs"
+            />
+            <button
+              type="submit"
+              disabled={createUserMut.isPending}
+              className="rounded bg-brand-600 text-white px-3 py-1.5 text-xs font-semibold hover:bg-brand-700 disabled:opacity-50"
+            >
+              {createUserMut.isPending ? "Creating..." : "Create Demo User"}
+            </button>
+          </form>
+        )}
         <table className="min-w-full divide-y divide-slate-200 text-xs">
           <thead className="bg-slate-50 text-left font-semibold text-slate-600">
             <tr>

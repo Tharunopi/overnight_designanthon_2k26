@@ -147,6 +147,12 @@ def test_deterministic_financial_and_waiting_period_calculations():
     assert wait_rule.result == "FAIL"
     assert totals_wait.estimated_insurer_pay == Decimal("0.00")
 
+    # Test missing admission date yields UNKNOWN rather than invented evaluation
+    claim.admission_date = None
+    evals_missing, _ = evaluate_policy_coverage(claim, hosp, pol, lines, [])
+    assert next(e for e in evals_missing if e.rule_code == "INITIAL_WAITING_PERIOD").result == "UNKNOWN"
+    assert next(e for e in evals_missing if e.rule_code == "PED_WAITING_PERIOD").result == "UNKNOWN"
+
 
 def test_completeness_and_anomaly_detection():
     claim = Claim(

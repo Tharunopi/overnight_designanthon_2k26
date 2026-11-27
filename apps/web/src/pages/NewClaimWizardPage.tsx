@@ -64,6 +64,19 @@ export const NewClaimWizardPage: React.FC = () => {
   const onFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
+    const ext = file.name.slice(file.name.lastIndexOf(".")).toLowerCase();
+    const allowed = [".pdf", ".png", ".jpg", ".jpeg", ".txt", ".json"];
+    if (!allowed.includes(ext)) {
+      setErrorMsg(`Unsupported file type '${ext}'. Allowed: ${allowed.join(", ")}`);
+      e.target.value = "";
+      return;
+    }
+    if (file.size <= 0 || file.size > 10 * 1024 * 1024) {
+      setErrorMsg("File must be non-empty and under 10 MB.");
+      e.target.value = "";
+      return;
+    }
+    setErrorMsg(null);
     setFiles((prev) => [...prev, { docType: selectedDocType, file }]);
     e.target.value = "";
   };
@@ -120,6 +133,10 @@ export const NewClaimWizardPage: React.FC = () => {
             <label className="block text-xs font-semibold text-slate-700 mb-1">Select Existing Demo Patient (Optional)</label>
             <select
               onChange={(e) => {
+                if (!e.target.value) {
+                  setValue("patient_id", undefined);
+                  return;
+                }
                 const p = refQuery.data?.patients.find((x) => x.id === e.target.value);
                 if (p) {
                   setValue("patient_id", p.id);

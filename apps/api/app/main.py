@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import time
+from contextlib import asynccontextmanager
 from uuid import uuid4
 
 from fastapi import Depends, FastAPI, Request
@@ -19,6 +20,13 @@ configure_logging()
 logger = get_logger(__name__)
 settings = get_settings()
 
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    Base.metadata.create_all(bind=engine)
+    yield
+
+
 app = FastAPI(
     title=settings.app_name,
     version="1.0.0",
@@ -28,6 +36,7 @@ app = FastAPI(
     ),
     openapi_url=f"{settings.api_v1_prefix}/openapi.json",
     docs_url="/docs",
+    lifespan=lifespan,
 )
 
 app.add_middleware(
@@ -72,12 +81,6 @@ async def correlation_and_timing_middleware(request: Request, call_next):
         )
     finally:
         correlation_id_ctx.reset(token)
-
-
-@app.on_event("startup")
-def on_startup() -> None:
-    # Ensure tables exist for zero-setup SQLite demo runs if migrations haven't been invoked manually
-    Base.metadata.create_all(bind=engine)
 
 
 @app.get("/health", tags=["Observability"])

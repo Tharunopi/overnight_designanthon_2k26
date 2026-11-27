@@ -129,6 +129,11 @@ export const HospitalStatusPage: React.FC = () => {
               )}
             </div>
 
+            {respondMutation.error && (
+              <p className="text-xs text-rose-600 mb-2">
+                {respondMutation.error instanceof Error ? respondMutation.error.message : "Failed to submit reply"}
+              </p>
+            )}
             <div className="bg-white rounded-xl border border-slate-200 p-5 space-y-3">
               <h2 className="text-sm font-semibold text-slate-900">Insurer Queries</h2>
               {view.queries.length === 0 ? (

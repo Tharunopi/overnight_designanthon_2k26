@@ -131,7 +131,7 @@ def evaluate_completeness(
                         recommended_action=f"Re-upload a clear, machine-readable copy of {doc.original_filename}.",
                     )
                 )
-            elif not doc.has_signature and item["doc_type"] in {"DISCHARGE_SUMMARY", "PRESCRIPTION", "HOSPITAL_BILL"}:
+            if not doc.has_signature and item["doc_type"] in {"DISCHARGE_SUMMARY", "PRESCRIPTION", "HOSPITAL_BILL"}:
                 findings.append(
                     CompletenessResultItem(
                         is_complete=False,
@@ -142,7 +142,7 @@ def evaluate_completeness(
                         recommended_action=f"Obtain signed and stamped {doc.original_filename} from hospital.",
                     )
                 )
-            elif doc.ocr_confidence < 0.65:
+            if doc.ocr_confidence < 0.65:
                 findings.append(
                     CompletenessResultItem(
                         is_complete=False,

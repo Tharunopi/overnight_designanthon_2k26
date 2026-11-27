@@ -47,11 +47,11 @@ def build_explainable_assessment(
         penalty = sum(0.22 if c.severity == "HIGH" else 0.12 for c in incomplete_items)
         completeness_score = round(max(0.15, 1.0 - penalty), 2)
 
-    # 2. Extraction confidence (0..1)
+    # 2. Extraction confidence (0..1) — penalize low-OCR weakest links so blurry scans trigger threshold
+    min_ext = min((f.confidence for f in extracted_fields), default=0.25)
     if extracted_fields:
-        extraction_confidence = round(
-            sum(f.confidence for f in extracted_fields) / len(extracted_fields), 2
-        )
+        avg_ext = sum(f.confidence for f in extracted_fields) / len(extracted_fields)
+        extraction_confidence = round((0.40 * avg_ext + 0.60 * min_ext) if min_ext < 0.65 else avg_ext, 2)
     else:
         extraction_confidence = 0.25
 
@@ -80,6 +80,8 @@ def build_explainable_assessment(
         + 0.25 * extraction_confidence
         + 0.15 * (1.0 - anomaly_risk_score)
     )
+    if min_ext < 0.65:
+        raw_overall = min(raw_overall, min_ext + 0.20)
     overall_confidence = round(max(0.10, min(0.99, raw_overall)), 2)
 
     # 6. Check mandatory routing conditions

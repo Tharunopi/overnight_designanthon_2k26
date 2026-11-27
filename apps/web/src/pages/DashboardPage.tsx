@@ -152,7 +152,7 @@ export const DashboardPage: React.FC = () => {
               {claims.slice(0, 8).map((c) => (
                 <Link
                   key={c.id}
-                  to={`/claims/${c.id}`}
+                  to={user?.role === "patient" ? "/patient" : `/claims/${c.id}`}
                   className="block px-5 py-3.5 hover:bg-slate-50 transition"
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">

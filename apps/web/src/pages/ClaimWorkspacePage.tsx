@@ -44,6 +44,8 @@ export const ClaimWorkspacePage: React.FC = () => {
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [reassignUserId, setReassignUserId] = useState("");
   const [actionFeedback, setActionFeedback] = useState<string | null>(null);
+  const [validationError, setValidationError] = useState<string | null>(null);
+  const [overrideAnomalyId, setOverrideAnomalyId] = useState<string | null>(null);
 
   const detailQuery = useQuery({
     queryKey: ["claim-detail", claimId],
@@ -113,12 +115,15 @@ export const ClaimWorkspacePage: React.FC = () => {
           override_reason: overrideReason || undefined,
           cited_clause_id: actionType === "REJECT" ? citedClauseId : undefined,
           approved_amount: actionType === "APPROVE" && approvedAmount ? approvedAmount : undefined,
+          anomaly_id: actionType === "OVERRIDE_AI" ? overrideAnomalyId || undefined : undefined,
         }),
       }),
     onSuccess: () => {
       setConfirmOpen(false);
       setActionComment("");
       setOverrideReason("");
+      setOverrideAnomalyId(null);
+      setValidationError(null);
       setActionFeedback(`Action ${actionType} recorded in immutable audit trail.`);
       refresh();
     },
@@ -148,9 +153,40 @@ export const ClaimWorkspacePage: React.FC = () => {
   }
 
   const data = detailQuery.data;
-  const { claim, documents, extracted_fields, bills, completeness, coverage_evaluations, anomalies, ai_recommendation, status_history, audit_events } = data;
+  const { claim, documents, extracted_fields, bills, completeness, coverage_evaluations, anomalies, ai_recommendation, queries, status_history, audit_events } = data;
   const isStaff = user && ["reviewer", "manager", "admin"].includes(user.role);
   const canEdit = user && ["hospital", "reviewer", "manager", "admin"].includes(user.role);
+
+  const clauseOptions = Array.from(
+    new Map(
+      [
+        ...coverage_evaluations.map((e) => [e.clause_id, `${e.clause_id} (${e.rule_name})`]),
+        ["POL-2026-SEC-3.1", "POL-2026-SEC-3.1 (30-Day Waiting Period)"],
+        ["POL-2026-SEC-3.2", "POL-2026-SEC-3.2 (PED Waiting Period)"],
+        ["POL-2026-SEC-4.4", "POL-2026-SEC-4.4 (Network Hospital Requirement)"],
+        ["POL-2026-EXC-5.1", "POL-2026-EXC-5.1 (Cosmetic Exclusion)"],
+        ["POL-2026-EXC-5.2", "POL-2026-EXC-5.2 (Non-Medical Exclusion)"],
+        ["POL-2026-SEC-2.1", "POL-2026-SEC-2.1 (Policy Effective Dates)"],
+      ] as Array<[string, string]>
+    ).entries()
+  );
+
+  const handleOpenConfirm = () => {
+    setValidationError(null);
+    if (["RAISE_QUERY", "REQUEST_DOCUMENTS", "REJECT"].includes(actionType) && !actionComment.trim()) {
+      setValidationError(`A reviewer comment is required for ${actionType.replace(/_/g, " ")}.`);
+      return;
+    }
+    if (actionType === "OVERRIDE_AI" && !overrideReason.trim()) {
+      setValidationError("An override reason is required when overriding AI findings.");
+      return;
+    }
+    if (actionType === "REJECT" && !citedClauseId.trim()) {
+      setValidationError("An exact policy clause citation is required for rejection.");
+      return;
+    }
+    setConfirmOpen(true);
+  };
 
   const activeDoc =
     documents.find((d) => d.original_filename === selectedDocName) || documents[0] || null;
@@ -403,12 +439,9 @@ export const ClaimWorkspacePage: React.FC = () => {
                       onChange={(e) => setCitedClauseId(e.target.value)}
                       className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
                     >
-                      <option value="POL-2026-SEC-3.1">POL-2026-SEC-3.1 (30-Day Waiting Period)</option>
-                      <option value="POL-2026-SEC-3.2">POL-2026-SEC-3.2 (PED Waiting Period)</option>
-                      <option value="POL-2026-SEC-4.4">POL-2026-SEC-4.4 (Network Hospital Requirement)</option>
-                      <option value="POL-2026-EXC-5.1">POL-2026-EXC-5.1 (Cosmetic Exclusion)</option>
-                      <option value="POL-2026-EXC-5.2">POL-2026-EXC-5.2 (Non-Medical Exclusion)</option>
-                      <option value="POL-2026-SEC-2.1">POL-2026-SEC-2.1 (Policy Effective Dates)</option>
+                      {clauseOptions.map(([cid, label]) => (
+                        <option key={cid} value={cid}>{label}</option>
+                      ))}
                     </select>
                   </div>
                 )}
@@ -438,9 +471,13 @@ export const ClaimWorkspacePage: React.FC = () => {
                   />
                 </div>
 
+                {validationError && (
+                  <p role="alert" className="text-xs text-rose-600">{validationError}</p>
+                )}
+
                 <button
                   type="button"
-                  onClick={() => setConfirmOpen(true)}
+                  onClick={handleOpenConfirm}
                   className={`w-full rounded-lg py-2.5 text-sm font-semibold text-white ${
                     actionType === "REJECT" ? "bg-rose-600 hover:bg-rose-700" : "bg-brand-600 hover:bg-brand-700"
                   }`}
@@ -518,6 +555,33 @@ export const ClaimWorkspacePage: React.FC = () => {
                 >
                   {uploadMut.isPending ? "Uploading & Processing..." : "Upload & Re-Process"}
                 </button>
+                {uploadMut.error && (
+                  <p role="alert" className="text-xs text-rose-600">
+                    {uploadMut.error instanceof Error ? uploadMut.error.message : "Upload failed"}
+                  </p>
+                )}
+              </div>
+            )}
+
+            {queries.length > 0 && (
+              <div className="bg-white rounded-xl border border-slate-200 p-5 space-y-2.5">
+                <h2 className="text-sm font-semibold text-slate-900">Queries &amp; Hospital Responses ({queries.length})</h2>
+                <div className="space-y-2">
+                  {queries.map((q) => (
+                    <div key={q.id} className="rounded-lg border border-slate-200 p-3 text-xs space-y-1">
+                      <div className="flex items-center justify-between">
+                        <span className="font-semibold text-slate-800">{q.subject}</span>
+                        <StatusBadge value={q.status} />
+                      </div>
+                      <p className="text-slate-600">{q.question}</p>
+                      {q.response_text && (
+                        <p className="text-emerald-800 bg-emerald-50 rounded p-1.5">
+                          <strong>Response:</strong> {q.response_text}
+                        </p>
+                      )}
+                    </div>
+                  ))}
+                </div>
               </div>
             )}
           </div>
@@ -678,8 +742,23 @@ export const ClaimWorkspacePage: React.FC = () => {
                     <div className="text-xs text-slate-600">
                       <strong>Affected:</strong> {a.affected_field_or_line} • <strong>Evidence:</strong> {a.supporting_evidence}
                     </div>
-                    <div className="text-xs font-medium text-brand-700">
-                      Recommended Action: {a.recommended_action}
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="text-xs font-medium text-brand-700">
+                        Recommended Action: {a.recommended_action}
+                      </div>
+                      {isStaff && !a.is_overridden && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setActionType("OVERRIDE_AI");
+                            setOverrideAnomalyId(a.id);
+                            setActiveTab("overview");
+                          }}
+                          className="rounded border border-slate-300 bg-white px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                        >
+                          Override Flag
+                        </button>
+                      )}
                     </div>
                   </div>
                 ))}
@@ -794,6 +873,11 @@ export const ClaimWorkspacePage: React.FC = () => {
             <p className="text-sm text-slate-600">
               This action will update claim <strong>{claim.claim_number}</strong> and record an immutable audit trail event under your account ({user?.full_name}).
             </p>
+            {reviewerActionMut.error && (
+              <p role="alert" className="text-xs text-rose-600">
+                {reviewerActionMut.error instanceof Error ? reviewerActionMut.error.message : "Action failed"}
+              </p>
+            )}
             <div className="flex justify-end gap-2">
               <button
                 type="button"

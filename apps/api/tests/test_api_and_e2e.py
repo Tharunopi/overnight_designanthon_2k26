@@ -29,8 +29,25 @@ def test_rbac_authorization_boundaries(client: TestClient):
     assert len(p_claims) >= 1
     assert all("Ananya Sharma" in c["patient_name"] for c in p_claims)
 
-    # Patient cannot access global audit trail or reviewer queue actions
+    # Patient cannot access global audit trail, other patient's policy clauses, or reviewer actions
     assert client.get("/api/v1/audit-events", headers={"Authorization": f"Bearer {patient_token}"}).status_code == 403
+    reviewer_token = _login(client, "reviewer@claimscopilot.demo")
+    all_policies = client.get("/api/v1/policies", headers={"Authorization": f"Bearer {reviewer_token}"}).json()
+    other_policy = next(p for p in all_policies if p["policy_number"] == "POL-SYNTH-2026-102")
+    assert (
+        client.get(
+            f"/api/v1/policies/{other_policy['id']}/clauses",
+            headers={"Authorization": f"Bearer {patient_token}"},
+        ).status_code
+        == 403
+    )
+    assert (
+        client.get(
+            f"/api/v1/policies/{other_policy['id']}/rules",
+            headers={"Authorization": f"Bearer {patient_token}"},
+        ).status_code
+        == 403
+    )
 
     # Hospital cannot approve or reject claims
     claim_id = p_claims[0]["id"]
@@ -171,3 +188,10 @@ def test_end_to_end_claim_lifecycle_and_audit(client: TestClient):
     p_view = client.get(f"/api/v1/claims/{p_claims[0]['id']}/patient-view", headers={"Authorization": f"Bearer {patient_token}"})
     assert p_view.status_code == 200
     assert "disclaimer" in p_view.json()
+
+    # Check low-confidence scan scenario (CLM-2026-1011) triggers < 0.75 threshold & human review
+    low_conf_list = client.get("/api/v1/claims?search=CLM-2026-1011", headers={"Authorization": f"Bearer {reviewer_token}"}).json()["items"]
+    low_conf_detail = client.get(f"/api/v1/claims/{low_conf_list[0]['id']}", headers={"Authorization": f"Bearer {reviewer_token}"}).json()
+    assert low_conf_detail["ai_recommendation"]["overall_confidence"] < 0.75
+    assert low_conf_detail["ai_recommendation"]["requires_human_review"] is True
+    assert any("Low-clarity scanned" in c["missing_item"] for c in low_conf_detail["completeness"])

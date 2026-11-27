@@ -280,7 +280,22 @@ def evaluate_policy_coverage(
         ped_keywords = [k.lower() for k in rule.config.get("ped_keywords", ["hypertension", "diabetes", "chronic"])]
         mentions_ped = any(k in diag_proc_text for k in ped_keywords)
 
-        if adm_date:
+        if not adm_date:
+            evaluations.append(
+                CoverageEvalItem(
+                    rule_code=rule.rule_code,
+                    rule_name=rule.rule_name,
+                    result="UNKNOWN",
+                    explanation="Admission date unavailable; cannot determine pre-existing disease waiting period.",
+                    clause_id=rule.clause_id,
+                    clause_text=c_text,
+                    policy_page_number=c_page,
+                    claim_evidence="Admission date missing",
+                    confidence=0.4,
+                    human_review_required=True,
+                )
+            )
+        else:
             months_elapsed = _months_between(policy.inception_date, adm_date)
             if mentions_ped and months_elapsed < ped_months:
                 if policy.has_pre_existing_conditions:

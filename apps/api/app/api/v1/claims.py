@@ -829,9 +829,13 @@ def execute_reviewer_action(
     db.add(decision)
 
     if action == "APPROVE":
-        claim.approved_amount = payload.approved_amount or claim.estimated_insurer_pay or claim.claimed_amount
-        if claim.status == "READY_FOR_REVIEW":
-            transition_claim_status(db, claim, "UNDER_REVIEW", actor=current_user, reason="Reviewer opened claim")
+        claim.approved_amount = (
+            payload.approved_amount
+            if payload.approved_amount is not None
+            else (claim.estimated_insurer_pay if claim.estimated_insurer_pay is not None else claim.claimed_amount)
+        )
+        if claim.status in {"READY_FOR_REVIEW", "INFORMATION_REQUIRED", "HOSPITAL_RESPONSE_PENDING"}:
+            transition_claim_status(db, claim, "UNDER_REVIEW", actor=current_user, reason="Reviewer opened claim for decision")
         transition_claim_status(
             db,
             claim,
@@ -853,8 +857,8 @@ def execute_reviewer_action(
 
     elif action == "REJECT":
         claim.approved_amount = Decimal("0.00")
-        if claim.status == "READY_FOR_REVIEW":
-            transition_claim_status(db, claim, "UNDER_REVIEW", actor=current_user, reason="Reviewer opened claim")
+        if claim.status in {"READY_FOR_REVIEW", "INFORMATION_REQUIRED", "HOSPITAL_RESPONSE_PENDING"}:
+            transition_claim_status(db, claim, "UNDER_REVIEW", actor=current_user, reason="Reviewer opened claim for decision")
         transition_claim_status(
             db,
             claim,
