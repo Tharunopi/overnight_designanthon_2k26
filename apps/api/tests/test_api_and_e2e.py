@@ -39,6 +39,19 @@ def test_production_config_safety_guards(client: TestClient):
     )
     safe.validate_production_safety()
 
+    pna_resp = client.options(
+        "/api/v1/auth/login",
+        headers={
+            "Origin": "https://tharunopi.github.io",
+            "Access-Control-Request-Method": "POST",
+            "Access-Control-Request-Headers": "content-type",
+            "Access-Control-Request-Private-Network": "true",
+        },
+    )
+    assert pna_resp.status_code == 200
+    assert pna_resp.headers.get("access-control-allow-origin") == "https://tharunopi.github.io"
+    assert pna_resp.headers.get("access-control-allow-private-network") == "true"
+
 
 def test_rbac_authorization_boundaries(client: TestClient):
     patient_token = _login(client, "patient@claimscopilot.ai")

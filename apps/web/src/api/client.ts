@@ -270,7 +270,15 @@ export async function apiRequest<T>(path: string, init: RequestInit = {}): Promi
     headers.set("Content-Type", "application/json");
   }
 
-  const res = await fetch(`${getApiBaseUrl()}${path}`, { ...init, headers });
+  const apiBase = getApiBaseUrl();
+  let res: Response;
+  try {
+    res = await fetch(`${apiBase}${path}`, { ...init, headers });
+  } catch {
+    throw new Error(
+      `Cannot reach backend API at ${apiBase}. Ensure the FastAPI server is running or update the API Endpoint below.`
+    );
+  }
   if (!res.ok) {
     let detail = `Request failed (${res.status})`;
     try {

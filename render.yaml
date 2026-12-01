@@ -1,0 +1,29 @@
+services:
+  - type: web
+    name: claims-copilot-api
+    runtime: docker
+    dockerfilePath: ./apps/api/Dockerfile
+    dockerContext: .
+    plan: free
+    healthCheckPath: /health
+    envVars:
+      - key: APP_ENV
+        value: production
+      - key: DEBUG
+        value: "false"
+      - key: SECRET_KEY
+        generateValue: true
+      - key: CORS_ORIGINS
+        value: https://tharunopi.github.io,http://localhost:5173
+      - key: DATABASE_URL
+        value: sqlite:///./claims_copilot.db
+      - key: STORAGE_DIR
+        value: /app/storage/claims
+      - key: AI_PROVIDER
+        value: mock
+      - key: OCR_PROVIDER
+        value: mock
+      - key: VISION_PROVIDER
+        value: mock
+      - key: VOICE_PROVIDER
+        value: mock

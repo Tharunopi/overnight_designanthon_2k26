@@ -77,7 +77,11 @@ export const LoginPage: React.FC = () => {
       else if (user.role === "hospital") navigate("/hospital");
       else navigate("/");
     } catch (err) {
-      setServerError(err instanceof Error ? err.message : "Login failed");
+      const msg = err instanceof Error ? err.message : "Login failed";
+      setServerError(msg);
+      if (msg.toLowerCase().includes("cannot reach backend api")) {
+        setShowApiConfig(true);
+      }
     }
   };
 
